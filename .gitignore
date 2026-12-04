@@ -26,3 +26,16 @@ replay_pid*
 # Локальные служебные файлы анализа (не коммитить)
 analize.txt
 script_java_full_4.ps1
+# IDE
+.idea/
+*.iml
+amplicode.xml
+
+# Build
+target/
+
+# Local logs
+logs/
+
+# Local-only scripts
+scripts/start-all-services-wt.bat
