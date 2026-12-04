@@ -100,6 +100,34 @@
         { "type": "password", "value": "password", "temporary": false }
       ],
       "realmRoles": [ "USER", "CASH_WRITE", "TRANSFER_WRITE" ]
+    },
+    {
+      "username": "service-account-accounts-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "accounts-service",
+      "realmRoles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "username": "service-account-cash-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "cash-service",
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "username": "service-account-transfer-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "transfer-service",
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "username": "service-account-notifications-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "notifications-service",
+      "realmRoles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
     }
   ],
   "scopeMappings": [

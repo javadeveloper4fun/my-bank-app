@@ -38,4 +38,5 @@ target/
 logs/
 
 # Local-only scripts
-scripts/start-all-services-wt.bat
+/scripts/start-all-services-wt.bat
+/scripts/stop-all-services-wt.bat
