@@ -2,6 +2,7 @@ package ru.yandex.practicum.accounts.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -46,13 +47,11 @@ public class OutboxScheduler {
             try {
                 webClient.post()
                         .uri("http://notifications-service/api/notifications")
-                        .bodyValue("""
-                                {
-                                  "login": "%s",
-                                  "eventType": "%s",
-                                  "message": "%s"
-                                }
-                                """.formatted(event.getLogin(), event.getEventType(), event.getMessage()))
+                        .bodyValue(Map.of(
+                                "login", event.getLogin(),
+                                "eventType", event.getEventType(),
+                                "message", event.getMessage()
+                        ))
                         .retrieve()
                         .toBodilessEntity()
                         .block();
