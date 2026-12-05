@@ -2,17 +2,20 @@ package ru.yandex.practicum.accounts.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.accounts.domain.Account;
+import ru.yandex.practicum.accounts.domain.OutboxEvent;
 import ru.yandex.practicum.accounts.dto.AccountDto;
 import ru.yandex.practicum.accounts.dto.OthersAccountDto;
 import ru.yandex.practicum.accounts.dto.UpdateProfileRequest;
 import ru.yandex.practicum.accounts.exception.AccountNotFoundException;
 import ru.yandex.practicum.accounts.exception.InsufficientFundsException;
 import ru.yandex.practicum.accounts.repository.AccountRepository;
+import ru.yandex.practicum.accounts.repository.OutboxRepository;
 
 /**
  * Сервис для работы с профилями и счетами пользователей.
@@ -23,14 +26,18 @@ public class AccountService {
     private static final int MIN_AGE = 18;
 
     private final AccountRepository accountRepository;
+    private final OutboxRepository outboxRepository;
 
     /**
      * Создает сервис аккаунтов.
      *
      * @param accountRepository репозиторий аккаунтов
+     * @param outboxRepository  репозиторий событий outbox
      */
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(AccountRepository accountRepository,
+                          OutboxRepository outboxRepository) {
         this.accountRepository = accountRepository;
+        this.outboxRepository = outboxRepository;
     }
 
     /**
@@ -46,6 +53,7 @@ public class AccountService {
 
     /**
      * Обновляет профиль пользователя с проверкой возраста (18+).
+     * Событие {@code PROFILE_UPDATE} сохраняется в outbox в той же транзакции.
      *
      * @param login   логин пользователя
      * @param request новые данные профиля
@@ -61,7 +69,17 @@ public class AccountService {
         Account account = getAccount(login);
         account.setName(request.name());
         account.setBirthDate(request.birthDate());
-        return toDto(accountRepository.save(account));
+        accountRepository.save(account);
+
+        OutboxEvent event = new OutboxEvent();
+        event.setLogin(login);
+        event.setEventType("PROFILE_UPDATE");
+        event.setMessage("Профиль обновлен для пользователя " + login);
+        event.setSent(false);
+        event.setCreatedAt(LocalDateTime.now());
+        outboxRepository.save(event);
+
+        return toDto(account);
     }
 
     /**
@@ -78,7 +96,7 @@ public class AccountService {
     }
 
     /**
-     * Внутреннее пополнение счета.
+     * Внутреннее пополнение счета с блокировкой строки аккаунта.
      *
      * @param login  логин пользователя
      * @param amount сумма пополнения
@@ -89,13 +107,13 @@ public class AccountService {
     @Transactional
     public BigDecimal deposit(String login, BigDecimal amount) {
         validateAmount(amount);
-        Account account = getAccount(login);
+        Account account = getAccountForUpdate(login);
         account.setBalance(account.getBalance().add(amount));
         return accountRepository.save(account).getBalance();
     }
 
     /**
-     * Внутреннее снятие средств со счета.
+     * Внутреннее снятие средств со счета с блокировкой строки аккаунта.
      *
      * @param login  логин пользователя
      * @param amount сумма снятия
@@ -107,14 +125,15 @@ public class AccountService {
     @Transactional
     public BigDecimal withdraw(String login, BigDecimal amount) {
         validateAmount(amount);
-        Account account = getAccount(login);
+        Account account = getAccountForUpdate(login);
         ensureSufficientFunds(account, amount);
         account.setBalance(account.getBalance().subtract(amount));
         return accountRepository.save(account).getBalance();
     }
 
     /**
-     * Внутренний перевод между счетами.
+     * Внутренний перевод между счетами с блокировкой строки аккаунтов.
+     * Аккаунты блокируются в алфавитном порядке логинов для предотвращения deadlock.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
@@ -129,8 +148,23 @@ public class AccountService {
         if (fromLogin.equals(toLogin)) {
             throw new IllegalArgumentException("Нельзя переводить средства самому себе");
         }
-        Account from = getAccount(fromLogin);
-        Account to = getAccount(toLogin);
+
+        String first;
+        String second;
+        if (fromLogin.compareTo(toLogin) < 0) {
+            first = fromLogin;
+            second = toLogin;
+        } else {
+            first = toLogin;
+            second = fromLogin;
+        }
+
+        Account firstAccount = getAccountForUpdate(first);
+        Account secondAccount = getAccountForUpdate(second);
+
+        Account from = firstAccount.getLogin().equals(fromLogin) ? firstAccount : secondAccount;
+        Account to = firstAccount.getLogin().equals(toLogin) ? firstAccount : secondAccount;
+
         ensureSufficientFunds(from, amount);
         from.setBalance(from.getBalance().subtract(amount));
         to.setBalance(to.getBalance().add(amount));
@@ -140,6 +174,11 @@ public class AccountService {
 
     private Account getAccount(String login) {
         return accountRepository.findByLogin(login)
+                .orElseThrow(() -> new AccountNotFoundException("Счет не найден: " + login));
+    }
+
+    private Account getAccountForUpdate(String login) {
+        return accountRepository.findByLoginForUpdate(login)
                 .orElseThrow(() -> new AccountNotFoundException("Счет не найден: " + login));
     }
 

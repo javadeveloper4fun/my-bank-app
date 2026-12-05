@@ -5,3 +5,6 @@ databaseChangeLog:
   - include:
       file: 002-seed-accounts.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 003-outbox-schema.yaml
+      relativeToChangelogFile: true

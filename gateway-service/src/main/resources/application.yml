@@ -5,8 +5,7 @@ spring:
     gateway:
       discovery:
         locator:
-          enabled: true
-          lower-case-service-id: true
+          enabled: false
   config:
     import: optional:configserver:http://localhost:8888
   security:
