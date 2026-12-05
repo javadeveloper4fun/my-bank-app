@@ -9,6 +9,16 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8180/realms/bank-realm
+      client:
+        registration:
+          keycloak-cc:
+            provider: keycloak
+            client-id: cash-service
+            client-secret: cash-secret
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
 
 server:
   port: 8082

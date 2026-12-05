@@ -11,6 +11,7 @@ import ru.yandex.practicum.accounts.dto.AccountDto;
 import ru.yandex.practicum.accounts.dto.OthersAccountDto;
 import ru.yandex.practicum.accounts.dto.UpdateProfileRequest;
 import ru.yandex.practicum.accounts.exception.AccountNotFoundException;
+import ru.yandex.practicum.accounts.exception.InsufficientFundsException;
 import ru.yandex.practicum.accounts.repository.AccountRepository;
 
 /**
@@ -23,6 +24,11 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
 
+    /**
+     * Создает сервис аккаунтов.
+     *
+     * @param accountRepository репозиторий аккаунтов
+     */
     public AccountService(AccountRepository accountRepository) {
         this.accountRepository = accountRepository;
     }
@@ -35,9 +41,7 @@ public class AccountService {
      * @throws AccountNotFoundException если аккаунт не найден
      */
     public AccountDto getProfile(String login) {
-        Account account = accountRepository.findByLogin(login)
-                .orElseThrow(() -> new AccountNotFoundException("Аккаунт не найден: " + login));
-        return toDto(account);
+        return toDto(getAccount(login));
     }
 
     /**
@@ -54,18 +58,17 @@ public class AccountService {
         if (request.birthDate().isAfter(LocalDate.now().minusYears(MIN_AGE))) {
             throw new IllegalArgumentException("Возраст должен быть не менее 18 лет");
         }
-        Account account = accountRepository.findByLogin(login)
-                .orElseThrow(() -> new AccountNotFoundException("Аккаунт не найден: " + login));
+        Account account = getAccount(login);
         account.setName(request.name());
         account.setBirthDate(request.birthDate());
         return toDto(accountRepository.save(account));
     }
 
     /**
-     * Возвращает список остальных пользователей (без баланса) для перевода.
+     * Возвращает список остальных пользователей для переводов.
      *
-     * @param excludeLogin логин текущего пользователя, которого нужно исключить
-     * @return список DTO остальных аккаунтов
+     * @param excludeLogin логин текущего пользователя
+     * @return список DTO получателей
      */
     public List<OthersAccountDto> getOthers(String excludeLogin) {
         return accountRepository.findAll().stream()
@@ -75,19 +78,81 @@ public class AccountService {
     }
 
     /**
-     * Внутреннее пополнение счёта (для межсервисных вызовов).
+     * Внутреннее пополнение счета.
      *
      * @param login  логин пользователя
      * @param amount сумма пополнения
      * @return обновлённый баланс
      * @throws AccountNotFoundException если аккаунт не найден
+     * @throws IllegalArgumentException если сумма не положительная
      */
     @Transactional
     public BigDecimal deposit(String login, BigDecimal amount) {
-        Account account = accountRepository.findByLogin(login)
-                .orElseThrow(() -> new AccountNotFoundException("Аккаунт не найден: " + login));
+        validateAmount(amount);
+        Account account = getAccount(login);
         account.setBalance(account.getBalance().add(amount));
         return accountRepository.save(account).getBalance();
+    }
+
+    /**
+     * Внутреннее снятие средств со счета.
+     *
+     * @param login  логин пользователя
+     * @param amount сумма снятия
+     * @return обновлённый баланс
+     * @throws AccountNotFoundException    если аккаунт не найден
+     * @throws IllegalArgumentException    если сумма не положительная
+     * @throws InsufficientFundsException  если средств недостаточно
+     */
+    @Transactional
+    public BigDecimal withdraw(String login, BigDecimal amount) {
+        validateAmount(amount);
+        Account account = getAccount(login);
+        ensureSufficientFunds(account, amount);
+        account.setBalance(account.getBalance().subtract(amount));
+        return accountRepository.save(account).getBalance();
+    }
+
+    /**
+     * Внутренний перевод между счетами.
+     *
+     * @param fromLogin логин отправителя
+     * @param toLogin   логин получателя
+     * @param amount    сумма перевода
+     * @throws AccountNotFoundException    если аккаунт не найден
+     * @throws IllegalArgumentException    если сумма не положительная или перевод самому себе
+     * @throws InsufficientFundsException  если средств недостаточно
+     */
+    @Transactional
+    public void transfer(String fromLogin, String toLogin, BigDecimal amount) {
+        validateAmount(amount);
+        if (fromLogin.equals(toLogin)) {
+            throw new IllegalArgumentException("Нельзя переводить средства самому себе");
+        }
+        Account from = getAccount(fromLogin);
+        Account to = getAccount(toLogin);
+        ensureSufficientFunds(from, amount);
+        from.setBalance(from.getBalance().subtract(amount));
+        to.setBalance(to.getBalance().add(amount));
+        accountRepository.save(from);
+        accountRepository.save(to);
+    }
+
+    private Account getAccount(String login) {
+        return accountRepository.findByLogin(login)
+                .orElseThrow(() -> new AccountNotFoundException("Счет не найден: " + login));
+    }
+
+    private void validateAmount(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Сумма должна быть больше нуля");
+        }
+    }
+
+    private void ensureSufficientFunds(Account account, BigDecimal amount) {
+        if (account.getBalance().compareTo(amount) < 0) {
+            throw new InsufficientFundsException("Недостаточно средств на счете");
+        }
     }
 
     private AccountDto toDto(Account account) {

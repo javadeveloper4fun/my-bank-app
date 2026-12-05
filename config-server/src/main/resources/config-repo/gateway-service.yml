@@ -20,3 +20,10 @@ spring:
             - Path=/api/transfers/**
           filters:
             - JwtTokenRelay
+
+        - id: notifications-service
+          uri: lb://notifications-service
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - JwtTokenRelay

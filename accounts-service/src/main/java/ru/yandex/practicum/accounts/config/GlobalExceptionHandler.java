@@ -9,9 +9,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.yandex.practicum.accounts.dto.ErrorDto;
 import ru.yandex.practicum.accounts.exception.AccountNotFoundException;
+import ru.yandex.practicum.accounts.exception.InsufficientFundsException;
 
 /**
- * Глобальный обработчик исключений REST-контроллеров.
+ * Обработка исключений REST-контроллеров.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -27,22 +28,22 @@ public class GlobalExceptionHandler {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("; "));
-        return ResponseEntity.badRequest().body(new ErrorDto(message != null ? message : "Некорректный запрос"));
+        return ResponseEntity.badRequest().body(new ErrorDto(message.isBlank() ? "Некорректный запрос" : message));
     }
 
     /**
-     * Аргумент не прошёл валидацию (например, возраст менее 18 лет).
+     * Некорректный бизнес-запрос.
      *
      * @param ex исключение с сообщением
      * @return ответ 400 с сообщением об ошибке
      */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorDto> handleIllegalArgument(IllegalArgumentException ex) {
+    @ExceptionHandler({IllegalArgumentException.class, InsufficientFundsException.class})
+    public ResponseEntity<ErrorDto> handleBadRequest(RuntimeException ex) {
         return ResponseEntity.badRequest().body(new ErrorDto(ex.getMessage()));
     }
 
     /**
-     * Аккаунт не найден.
+     * Счет не найден.
      *
      * @param ex исключение с сообщением
      * @return ответ 404 с сообщением об ошибке

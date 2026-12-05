@@ -1,5 +1,6 @@
 package ru.yandex.practicum.mybankfront.controller;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
@@ -12,26 +13,33 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.mybankfront.controller.dto.AccountDto;
-import ru.yandex.practicum.mybankfront.controller.dto.ProfileDto;
-import ru.yandex.practicum.mybankfront.controller.dto.UpdateProfileRequest;
 import ru.yandex.practicum.mybankfront.controller.dto.CashAction;
+import ru.yandex.practicum.mybankfront.controller.dto.CashRequest;
+import ru.yandex.practicum.mybankfront.controller.dto.ProfileDto;
+import ru.yandex.practicum.mybankfront.controller.dto.TransferRequest;
+import ru.yandex.practicum.mybankfront.controller.dto.UpdateProfileRequest;
 
 /**
- * Контроллер главной страницы банка с вызовами бэкенда через Gateway.
+ * Контроллер главной страницы банка с вызовами сервисов через Gateway.
  */
 @Controller
 public class MainController {
 
     private final WebClient gateway;
 
+    /**
+     * Создает контроллер главной страницы.
+     *
+     * @param builder builder WebClient
+     */
     public MainController(WebClient.Builder builder) {
         this.gateway = builder.baseUrl("http://localhost:8090").build();
     }
 
     /**
-     * Редирект с корня на страницу аккаунта.
+     * Перенаправляет на страницу аккаунта.
      *
-     * @return имя редиректа
+     * @return URL редиректа
      */
     @GetMapping
     public String index() {
@@ -39,10 +47,10 @@ public class MainController {
     }
 
     /**
-     * Отображение главной страницы аккаунта с реальными данными из бэкенда.
+     * Отображает главную страницу банка с данными из accounts-service.
      *
-     * @param model   модель представления
-     * @param client авторизованный клиент текущего пользователя
+     * @param model  модель представления
+     * @param client авторизованный OAuth2 клиент
      * @return имя шаблона
      */
     @GetMapping("/account")
@@ -63,17 +71,19 @@ public class MainController {
                     .block();
             fillModel(model, profile, others, null, null);
         } catch (WebClientResponseException ex) {
-            fillModel(model, null, null, List.of(ex.getStatusText()), null);
+            fillModel(model, null, null, List.of(extractMessage(ex)), null);
+        } catch (Exception ex) {
+            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null);
         }
         return "main";
     }
 
     /**
-     * Обновление данных профиля через бэкенд.
+     * Обновляет данные профиля через accounts-service.
      *
-     * @param model    модель представления
-     * @param client   авторизованный клиент текущего пользователя
-     * @param name     имя пользователя
+     * @param model     модель представления
+     * @param client    авторизованный OAuth2 клиент
+     * @param name      имя пользователя
      * @param birthdate дата рождения
      * @return имя шаблона
      */
@@ -92,25 +102,21 @@ public class MainController {
                     .retrieve()
                     .bodyToMono(ProfileDto.class)
                     .block();
-            List<AccountDto> others = gateway.get().uri("/api/accounts/others")
-                    .header("Authorization", "Bearer " + token)
-                    .retrieve()
-                    .bodyToFlux(AccountDto.class)
-                    .collectList()
-                    .block();
-            fillModel(model, profile, others, null, "Профиль обновлён");
+            List<AccountDto> others = loadOthers(token);
+            fillModel(model, profile, others, null, "Профиль обновлен");
         } catch (WebClientResponseException ex) {
-            String body = ex.getResponseBodyAsString();
-            fillModel(model, null, null,
-                    List.of(body != null && !body.isBlank() ? body : ex.getStatusText()), null);
+            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null);
+        } catch (Exception ex) {
+            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null);
         }
         return "main";
     }
 
     /**
-     * Операции с наличными (заглушка Среза 1).
+     * Выполняет операцию с наличными через cash-service.
      *
      * @param model  модель представления
+     * @param client авторизованный OAuth2 клиент
      * @param value  сумма
      * @param action действие
      * @return имя шаблона
@@ -118,27 +124,83 @@ public class MainController {
     @PostMapping("/cash")
     public String editCash(
             Model model,
-            @RequestParam("value") int value,
+            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client,
+            @RequestParam("value") BigDecimal value,
             @RequestParam("action") CashAction action) {
-        fillStubModel(model, null, "Операция выполнена (заглушка)");
+        String token = client.getAccessToken().getTokenValue();
+        try {
+            gateway.post().uri("/api/cash")
+                    .header("Authorization", "Bearer " + token)
+                    .bodyValue(new CashRequest(action.name(), value))
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+            fillModel(model, loadProfile(token), loadOthers(token), null, "Операция выполнена");
+        } catch (WebClientResponseException ex) {
+            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null);
+        } catch (Exception ex) {
+            fillModel(model, loadProfile(token), loadOthers(token),
+                    List.of("Сервис наличных операций временно недоступен"), null);
+        }
         return "main";
     }
 
     /**
-     * Перевод средств (заглушка Среза 1).
+     * Выполняет перевод через transfer-service.
      *
-     * @param model модель представления
-     * @param value сумма
-     * @param login логин получателя
+     * @param model  модель представления
+     * @param client авторизованный OAuth2 клиент
+     * @param value  сумма
+     * @param login  логин получателя
      * @return имя шаблона
      */
     @PostMapping("/transfer")
     public String transfer(
             Model model,
-            @RequestParam("value") int value,
+            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client,
+            @RequestParam("value") BigDecimal value,
             @RequestParam("login") String login) {
-        fillStubModel(model, null, "Перевод выполнен (заглушка)");
+        String token = client.getAccessToken().getTokenValue();
+        try {
+            gateway.post().uri("/api/transfers")
+                    .header("Authorization", "Bearer " + token)
+                    .bodyValue(new TransferRequest(login, value))
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+            fillModel(model, loadProfile(token), loadOthers(token), null, "Перевод выполнен");
+        } catch (WebClientResponseException ex) {
+            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null);
+        } catch (Exception ex) {
+            fillModel(model, loadProfile(token), loadOthers(token),
+                    List.of("Сервис переводов временно недоступен"), null);
+        }
         return "main";
+    }
+
+    private ProfileDto loadProfile(String token) {
+        try {
+            return gateway.get().uri("/api/accounts/me")
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .bodyToMono(ProfileDto.class)
+                    .block();
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private List<AccountDto> loadOthers(String token) {
+        try {
+            return gateway.get().uri("/api/accounts/others")
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .bodyToFlux(AccountDto.class)
+                    .collectList()
+                    .block();
+        } catch (Exception ex) {
+            return List.of();
+        }
     }
 
     private void fillModel(Model model, ProfileDto profile, List<AccountDto> others,
@@ -151,12 +213,17 @@ public class MainController {
         model.addAttribute("info", info);
     }
 
-    private void fillStubModel(Model model, List<String> errors, String info) {
-        model.addAttribute("name", "Иванов Иван");
-        model.addAttribute("birthdate", "2000-01-01");
-        model.addAttribute("sum", 0);
-        model.addAttribute("accounts", List.of());
-        model.addAttribute("errors", errors);
-        model.addAttribute("info", info);
+    private String extractMessage(WebClientResponseException ex) {
+        String body = ex.getResponseBodyAsString();
+        if (body != null && body.contains("\"message\"")) {
+            int start = body.indexOf("\"message\"");
+            int colon = body.indexOf(':', start);
+            int firstQuote = body.indexOf('"', colon + 1);
+            int lastQuote = body.indexOf('"', firstQuote + 1);
+            if (firstQuote >= 0 && lastQuote > firstQuote) {
+                return body.substring(firstQuote + 1, lastQuote);
+            }
+        }
+        return body == null || body.isBlank() ? ex.getStatusText() : body;
     }
 }
