@@ -20,6 +20,9 @@ public class SecurityConfig {
 
     /**
      * Обработчик выхода через OIDC (завершает сессию и в Keycloak).
+     *
+     * @param clientRegistrationRepository репозиторий регистраций клиентов OAuth2
+     * @return обработчик успешного выхода OIDC
      */
     @Bean
     public LogoutSuccessHandler oidcLogoutSuccessHandler(ClientRegistrationRepository clientRegistrationRepository) {
@@ -32,7 +35,8 @@ public class SecurityConfig {
     /**
      * Настраивает аутентификацию через Keycloak и разрешает actuator.
      *
-     * @param http конфигуратор безопасности
+     * @param http                 конфигуратор безопасности
+     * @param clientRegistrationRepository репозиторий регистраций клиентов OAuth2
      * @return цепочка фильтров безопасности
      * @throws Exception при ошибке конфигурации
      */

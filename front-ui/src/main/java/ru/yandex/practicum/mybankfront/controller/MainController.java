@@ -7,10 +7,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -60,11 +61,12 @@ public class MainController {
      * Отображает главную страницу банка с данными из accounts-service.
      * Если пользователь не авторизован, показывает пустую страницу с кнопкой "Войти".
      *
-     * @param model модель представления
+     * @param model  модель представления
+     * @param request HTTP-запрос (требуется для загрузки авторизованного клиента OAuth2)
      * @return имя шаблона
      */
     @GetMapping("/account")
-    public String getAccount(Model model) {
+    public String getAccount(Model model, HttpServletRequest request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !authentication.isAuthenticated()
@@ -74,7 +76,7 @@ public class MainController {
         }
 
         OAuth2AuthorizedClient client = authorizedClientRepository.loadAuthorizedClient(
-                "keycloak", authentication);
+                "keycloak", authentication, request);
 
         if (client == null) {
             fillModel(model, null, null, null, null);
