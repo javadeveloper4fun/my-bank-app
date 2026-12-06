@@ -21,7 +21,8 @@
                         <span class="badge text-bg-info text-white">Банк</span>
                     </h2>
                     <div class="ms-auto">
-                        <a href="/account" class="btn btn-outline-primary" th:if="${username == null}" th:text="'Войти'"></a>
+                        <a href="/oauth2/authorization/keycloak" class="btn btn-outline-primary"
+                           th:if="${username == null}" th:text="'Войти'"></a>
                         <div th:if="${username != null}">
                             <span class="text-secondary me-2" th:text="${username}"></span>
                             <form method="post" action="/logout" class="d-inline">
