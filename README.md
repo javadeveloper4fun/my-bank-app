@@ -20,7 +20,7 @@
 - **Transfer** — переводы между счетами, вызовы в Accounts и Notifications.
 - **Notifications** — приём и хранение уведомлений о действиях с деньгами.
 
-Все сервисы зарегистрированы в Eureka (Service Discovery), получают настройки из Config Server, аUTH через Keycloak (OAuth 2.0). Фронт и микросервисы взаимодействуют через Spring Cloud Gateway с пробросом пользовательского JWT-токена (Token Relay).
+Все сервисы регистрируются в Eureka (Service Discovery), получают конфигурацию из Config Server, проходят аутентификацию через Keycloak (OAuth 2.0). Фронт и микросервисы взаимодействуют через Spring Cloud Gateway с пробросом пользовательского JWT-токена (Token Relay).
 
 ## Сервисы и порты
 

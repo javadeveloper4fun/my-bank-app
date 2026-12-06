@@ -71,7 +71,7 @@ public class MainController {
 
         if (authentication == null || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getName())) {
-            fillModel(model, null, null, null, null);
+            fillModel(model, null, null, null, null, null);
             return "main";
         }
 
@@ -79,12 +79,12 @@ public class MainController {
                 "keycloak", authentication, request);
 
         if (client == null) {
-            fillModel(model, null, null, null, null);
+            fillModel(model, null, null, null, null, null);
             return "main";
         }
 
         String token = client.getAccessToken().getTokenValue();
-        model.addAttribute("username", client.getPrincipalName());
+        String username = client.getPrincipalName();
         try {
             ProfileDto profile = gateway.get().uri("/api/accounts/me")
                     .header("Authorization", "Bearer " + token)
@@ -97,11 +97,11 @@ public class MainController {
                     .bodyToFlux(AccountDto.class)
                     .collectList()
                     .block();
-            fillModel(model, profile, others, null, null);
+            fillModel(model, profile, others, null, null, username);
         } catch (WebClientResponseException ex) {
-            fillModel(model, null, null, List.of(extractMessage(ex)), null);
+            fillModel(model, null, null, List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
-            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null);
+            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null, username);
         }
         return "main";
     }
@@ -122,6 +122,7 @@ public class MainController {
             @RequestParam("name") String name,
             @RequestParam("birthdate") LocalDate birthdate) {
         String token = client.getAccessToken().getTokenValue();
+        String username = client.getPrincipalName();
         try {
             UpdateProfileRequest request = new UpdateProfileRequest(name, birthdate);
             ProfileDto profile = gateway.put().uri("/api/accounts/me")
@@ -131,11 +132,11 @@ public class MainController {
                     .bodyToMono(ProfileDto.class)
                     .block();
             List<AccountDto> others = loadOthers(token);
-            fillModel(model, profile, others, null, "Профиль обновлен");
+            fillModel(model, profile, others, null, "Профиль обновлен", username);
         } catch (WebClientResponseException ex) {
-            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null);
+            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
-            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null);
+            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null, username);
         }
         return "main";
     }
@@ -156,6 +157,7 @@ public class MainController {
             @RequestParam("value") BigDecimal value,
             @RequestParam("action") CashAction action) {
         String token = client.getAccessToken().getTokenValue();
+        String username = client.getPrincipalName();
         try {
             gateway.post().uri("/api/cash")
                     .header("Authorization", "Bearer " + token)
@@ -163,12 +165,12 @@ public class MainController {
                     .retrieve()
                     .toBodilessEntity()
                     .block();
-            fillModel(model, loadProfile(token), loadOthers(token), null, "Операция выполнена");
+            fillModel(model, loadProfile(token), loadOthers(token), null, "Операция выполнена", username);
         } catch (WebClientResponseException ex) {
-            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null);
+            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
             fillModel(model, loadProfile(token), loadOthers(token),
-                    List.of("Сервис наличных операций временно недоступен"), null);
+                    List.of("Сервис наличных операций временно недоступен"), null, username);
         }
         return "main";
     }
@@ -189,6 +191,7 @@ public class MainController {
             @RequestParam("value") BigDecimal value,
             @RequestParam("login") String login) {
         String token = client.getAccessToken().getTokenValue();
+        String username = client.getPrincipalName();
         try {
             gateway.post().uri("/api/transfers")
                     .header("Authorization", "Bearer " + token)
@@ -196,12 +199,12 @@ public class MainController {
                     .retrieve()
                     .toBodilessEntity()
                     .block();
-            fillModel(model, loadProfile(token), loadOthers(token), null, "Перевод выполнен");
+            fillModel(model, loadProfile(token), loadOthers(token), null, "Перевод выполнен", username);
         } catch (WebClientResponseException ex) {
-            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null);
+            fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
             fillModel(model, loadProfile(token), loadOthers(token),
-                    List.of("Сервис переводов временно недоступен"), null);
+                    List.of("Сервис переводов временно недоступен"), null, username);
         }
         return "main";
     }
@@ -232,13 +235,14 @@ public class MainController {
     }
 
     private void fillModel(Model model, ProfileDto profile, List<AccountDto> others,
-            List<String> errors, String info) {
+            List<String> errors, String info, String username) {
         model.addAttribute("name", profile != null ? profile.name() : "");
         model.addAttribute("birthdate", profile != null ? profile.birthDate() : "");
         model.addAttribute("sum", profile != null ? profile.balance() : 0);
         model.addAttribute("accounts", others != null ? others : List.of());
         model.addAttribute("errors", errors);
         model.addAttribute("info", info);
+        model.addAttribute("username", username);
     }
 
     private String extractMessage(WebClientResponseException ex) {
