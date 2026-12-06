@@ -3,6 +3,7 @@ package ru.yandex.practicum.mybankfront.controller;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.stereotype.Controller;
@@ -31,9 +32,11 @@ public class MainController {
      * Создает контроллер главной страницы.
      *
      * @param builder builder WebClient
+     * @param gatewayUrl базовый URL gateway
      */
-    public MainController(WebClient.Builder builder) {
-        this.gateway = builder.baseUrl("http://localhost:8090").build();
+    public MainController(WebClient.Builder builder,
+                          @Value("${gateway.url:http://localhost:8090}") String gatewayUrl) {
+        this.gateway = builder.baseUrl(gatewayUrl).build();
     }
 
     /**

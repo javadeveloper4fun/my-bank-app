@@ -3,6 +3,7 @@ package ru.yandex.practicum.transfer.config;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
@@ -15,6 +16,7 @@ import org.springframework.web.reactive.function.client.WebClient;
  * Конфигурация WebClient для межсервисных вызовов.
  */
 @Configuration
+@Profile("!contract-test")
 public class WebClientConfig {
 
     /**

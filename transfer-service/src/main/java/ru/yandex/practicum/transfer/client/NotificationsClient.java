@@ -3,6 +3,7 @@ package ru.yandex.practicum.transfer.client;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -15,14 +16,18 @@ public class NotificationsClient {
     private static final Logger LOG = LoggerFactory.getLogger(NotificationsClient.class);
 
     private final WebClient webClient;
+    private final String baseUrl;
 
     /**
      * Создает клиента уведомлений.
      *
      * @param builder builder WebClient
+     * @param baseUrl базовый URL notifications-service
      */
-    public NotificationsClient(WebClient.Builder builder) {
+    public NotificationsClient(WebClient.Builder builder,
+                               @Value("${clients.notifications.url:http://notifications-service}") String baseUrl) {
         this.webClient = builder.build();
+        this.baseUrl = baseUrl;
     }
 
     /**
@@ -35,7 +40,7 @@ public class NotificationsClient {
     public void notify(String login, String eventType, String message) {
         try {
             webClient.post()
-                    .uri("http://notifications-service/api/notifications")
+                    .uri(baseUrl + "/api/notifications")
                     .bodyValue(Map.of("login", login, "eventType", eventType, "message", message))
                     .retrieve()
                     .toBodilessEntity()

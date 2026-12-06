@@ -15,7 +15,11 @@ spring.security.oauth2.client.registration.keycloak:
 spring.config.import: optional:configserver:http://localhost:8888
 
 spring.security.oauth2.client.provider.keycloak:
-  issuer-uri: http://localhost:8180/realms/bank-realm
+  authorization-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/auth
+  token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
+  jwk-set-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/certs
+  user-info-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/userinfo
+  user-name-attribute: preferred_username
 
 management:
   endpoints:

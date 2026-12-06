@@ -1,24 +1,117 @@
-# My Bank App
+# My Bank App (Sprint 9)
 
-Учебный проект «Банк» (Yandex Practicum, Sprint 9). Мультимодульное приложение на Java 21, Spring Boot 3.4.4, Spring Cloud 2024.0.1.
+Учебный многомодульный банковский проект на Spring Boot / Spring Cloud.
 
-## Реализовано
+## Что реализовано
 
-- **Каркас мультимодуля Maven**: `discovery-server`, `config-server`, `gateway-service`, `front-ui`, `accounts-service`, `cash-service`, `transfer-service`, `notifications-service`; общий parent POM, BOM Spring Cloud, Checkstyle.
-- **Service Discovery**: Eureka Server (`discovery-server`, `:8761`).
-- **Config Server**: Spring Cloud Config Server с native-профилем и `config-repo` (`:8888`).
-- **API Gateway**: Spring Cloud Gateway (`:8090`) с маршрутами к сервисам, JWT Resource Server, relay JWT в downstream-сервисы; actuator health/info.
-- **Front UI**: Spring Boot WebMVC + Thymeleaf (`:8080`), OAuth2 Authorization Code Login через Keycloak; базовая страница аккаунта (каркас/stub).
-- **Accounts/Notifications**: Spring Boot сервисы с JPA, Liquibase, PostgreSQL (схемы `accounts`, `notifications`), OAuth2 Resource Server, Eureka Client; базовые stub-контроллеры.
-- **Cash/Transfer**: Spring Boot сервисы, OAuth2 Resource Server, Eureka Client, Resilience4j; базовые stub-контроллеры.
-- **Инфраструктура**: `docker-compose.yml` — PostgreSQL 16 (`localhost:5434`, схемы через `postgres/init.sql`) и Keycloak 24 (`localhost:8180`, импорт `bank-realm`).
-- **Проверки**: `mvnw.cmd clean test-compile checkstyle:check` и `mvnw.cmd test` проходят; smoke-проверки actuator/Eureka/Keycloak проходят при запущенных сервисах.
+Микросервисное приложение «Банк» с веб-интерфейсом для клиента:
 
-## Локальный запуск
+- редактирование данных своего аккаунта (фамилия, имя, дата рождения);
+- пополнение и снятие виртуальных денег;
+- перевод виртуальных денег на счёт другого клиента.
+
+## Архитектура
+
+Приложение состоит из 5 частей: фронт (Front UI) и 4 микросервиса, которые общаются через Gateway API.
+
+- **Front UI** — веб-интерфейс с клиентской HTML-страницей, доступной после аутентификации через Keycloak (Authorization Code Flow).
+- **Accounts** — микросервис аккаунтов: хранение профилей, балансов, внутреннее API для пополнения/снятия/перевода.
+- **Cash** — пополнение и снятие средств, вызовы в Accounts и Notifications.
+- **Transfer** — переводы между счетами, вызовы в Accounts и Notifications.
+- **Notifications** — приём и хранение уведомлений о действиях с деньгами.
+
+Все сервисы зарегистрированы в Eureka (Service Discovery), получают настройки из Config Server, аUTH через Keycloak (OAuth 2.0). Фронт и микросервисы взаимодействуют через Spring Cloud Gateway с пробросом пользовательского JWT-токена (Token Relay).
+
+## Сервисы и порты
+
+| Сервис | Порт | Назначение |
+|--------|------|------------|
+| discovery-server | 8761 | Eureka Service Discovery |
+| config-server | 8888 | Spring Cloud Config Server |
+| gateway-service | 8090 | API Gateway, маршрутизация, JWT Resource Server, Token Relay |
+| front-ui | 8080 | Веб-интерфейс, OAuth2 Authorization Code login |
+| accounts-service | 8081 | Профили, счета, балансы, internal API, Transactional Outbox |
+| cash-service | 8082 | Пополнение/снятие, вызовы Accounts + Notifications |
+| transfer-service | 8083 | Переводы между счетами, вызовы Accounts + Notifications |
+| notifications-service | 8084 | Приём и хранение уведомлений |
+| postgres | 5434 | PostgreSQL 16, схемы `accounts` и `notifications` |
+| keycloak | 8180 | Сервер авторизации OAuth 2.0, realm `bank-realm` |
+
+## Реализованные паттерны
+
+- Service Discovery (Eureka)
+- Externalized Configuration (Spring Cloud Config Server)
+- API Gateway + JWT Token Relay
+- OAuth2: Authorization Code (фронт) и Client Credentials (межсервисное взаимодействие)
+- JWT Resource Server во всех микросервисах
+- Database per Service (схемы `accounts` и `notifications` в одной PostgreSQL)
+- Circuit Breaker (Resilience4j) для межсервисных вызовов
+- Transactional Outbox (Accounts → Notifications)
+- Spring Cloud Contract (контрактные тесты)
+- Docker + Docker Compose (один сервис на контейнер)
+
+## Тестовые пользователи
+
+- `ivan` / `password`
+- `petr` / `password`
+
+Преднастроенные клиенты и роли находятся в `keycloak/bank-realm.json`.
+
+## Как собрать и запустить
+
+### Сборка (все микросервисы одной командой)
 
 ```powershell
-docker compose up -d
-.\mvnw.cmd -DskipTests package
-# запуск сервисов: discovery-server, config-server, gateway-service, front-ui,
-# accounts-service, cash-service, transfer-service, notifications-service
+.\mvnw.cmd package -DskipTests
+```
+
+### Запуск через Docker Compose
+
+```powershell
+docker compose up -d --build
+```
+
+После запуска все сервисы доступны по адресам:
+
+- Front UI: http://localhost:8080
+- Eureka: http://localhost:8761
+- Gateway: http://localhost:8090
+- Keycloak: http://localhost:8180
+
+### Проверка статуса сервисов
+
+```powershell
+docker compose ps
+```
+
+### Остановка
+
+```powershell
+docker compose stop
+```
+
+Полная очистка (удаление контейнеров и томов):
+
+```powershell
+docker compose down -v
+```
+
+## Ручное тестирование
+
+Сценарий проверки описан в `sprint9_bank_test_scenario.md`:
+
+1. Открыть `http://localhost:8080`, войти как `ivan` / `password`.
+2. Отредактировать профиль (фамилия, имя, дата рождения — не моложе 18 лет).
+3. Пополнить счёт и снять деньги (включая ошибку при превышении баланса).
+4. Перевести деньги другому клиенту (например, `petr`).
+5. Убедиться, что уведомления сохранились в БД.
+
+## Тесты
+
+Проект покрыт модульными, интеграционными и контрактными тестами (JUnit 5, Spring Boot Test, Spring Cloud Contract).
+
+Запуск всех проверок:
+
+```powershell
+.\mvnw.cmd verify
 ```
