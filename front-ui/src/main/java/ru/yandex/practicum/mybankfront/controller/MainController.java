@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,16 +30,20 @@ import ru.yandex.practicum.mybankfront.controller.dto.UpdateProfileRequest;
 public class MainController {
 
     private final WebClient gateway;
+    private final OAuth2AuthorizedClientRepository authorizedClientRepository;
 
     /**
      * Создает контроллер главной страницы.
      *
-     * @param builder builder WebClient
-     * @param gatewayUrl базовый URL gateway
+     * @param builder               builder WebClient
+     * @param gatewayUrl            базовый URL gateway
+     * @param authorizedClientRepository репозиторий авторизованных клиентов OAuth2
      */
     public MainController(WebClient.Builder builder,
-                          @Value("${gateway.url:http://localhost:8090}") String gatewayUrl) {
+                          @Value("${gateway.url:http://localhost:8090}") String gatewayUrl,
+                          OAuth2AuthorizedClientRepository authorizedClientRepository) {
         this.gateway = builder.baseUrl(gatewayUrl).build();
+        this.authorizedClientRepository = authorizedClientRepository;
     }
 
     /**
@@ -51,14 +58,29 @@ public class MainController {
 
     /**
      * Отображает главную страницу банка с данными из accounts-service.
+     * Если пользователь не авторизован, показывает пустую страницу с кнопкой "Войти".
      *
-     * @param model  модель представления
-     * @param client авторизованный OAuth2 клиент
+     * @param model модель представления
      * @return имя шаблона
      */
     @GetMapping("/account")
-    public String getAccount(Model model,
-            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
+    public String getAccount(Model model) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
+            fillModel(model, null, null, null, null);
+            return "main";
+        }
+
+        OAuth2AuthorizedClient client = authorizedClientRepository.loadAuthorizedClient(
+                "keycloak", authentication);
+
+        if (client == null) {
+            fillModel(model, null, null, null, null);
+            return "main";
+        }
+
         String token = client.getAccessToken().getTokenValue();
         model.addAttribute("username", client.getPrincipalName());
         try {

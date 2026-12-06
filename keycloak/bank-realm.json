@@ -33,7 +33,10 @@
       "baseUrl": "http://localhost:8080",
       "webOrigins": [ "http://localhost:8080" ],
       "defaultClientScopes": [ "web-origins", "profile", "email", "roles" ],
-      "optionalClientScopes": [ "address", "phone", "offline_access" ]
+      "optionalClientScopes": [ "address", "phone", "offline_access" ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/*"
+      }
     },
     {
       "clientId": "accounts-service",

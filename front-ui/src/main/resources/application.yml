@@ -20,6 +20,7 @@ spring.security.oauth2.client.provider.keycloak:
   jwk-set-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/certs
   user-info-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/userinfo
   user-name-attribute: preferred_username
+  end-session-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/logout
 
 management:
   endpoints:
