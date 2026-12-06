@@ -35,7 +35,7 @@
       "defaultClientScopes": [ "web-origins", "profile", "email", "roles" ],
       "optionalClientScopes": [ "address", "phone", "offline_access" ],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:8080/*"
+        "post.logout.redirect.uris": "http://localhost:8080, http://localhost:8080/*"
       }
     },
     {
