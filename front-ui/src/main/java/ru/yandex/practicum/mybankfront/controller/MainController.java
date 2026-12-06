@@ -60,6 +60,7 @@ public class MainController {
     public String getAccount(Model model,
             @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
         String token = client.getAccessToken().getTokenValue();
+        model.addAttribute("username", client.getPrincipalName());
         try {
             ProfileDto profile = gateway.get().uri("/api/accounts/me")
                     .header("Authorization", "Bearer " + token)
