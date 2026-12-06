@@ -33,7 +33,16 @@
                 </div>
             </div>
         </div>
-        <div class="row p-2">
+                <div class="row p-2" th:if="${username == null}">
+            <div class="col">
+                <div class="alert alert-warning" role="alert">
+                    Для работы с аккаунтом выполните вход.
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${username != null}">
+<div class="row p-2">
             <div class="col">
                 <div class="card">
                     <div class="card-header">
@@ -121,6 +130,7 @@
                     </div>
                 </div>
             </div>
+        </div>
         </div>
     </div>
 </body>
