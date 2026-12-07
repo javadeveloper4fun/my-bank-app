@@ -57,7 +57,6 @@ public class OutboxScheduler {
                         .block();
 
                 event.setSent(true);
-                event.setCreatedAt(LocalDateTime.now());
                 outboxRepository.save(event);
             } catch (Exception ex) {
                 LOG.warn("Не удалось отправить событие outbox id={}: {}", event.getId(), ex.getMessage());

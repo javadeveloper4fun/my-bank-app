@@ -25,9 +25,9 @@
         <module>gateway-service</module>
         <module>front-ui</module>
         <module>accounts-service</module>
+        <module>notifications-service</module>
         <module>cash-service</module>
         <module>transfer-service</module>
-        <module>notifications-service</module>
     </modules>
 
     <properties>

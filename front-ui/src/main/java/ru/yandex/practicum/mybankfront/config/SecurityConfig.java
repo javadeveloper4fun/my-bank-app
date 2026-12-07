@@ -46,7 +46,13 @@ public class SecurityConfig {
                                                    ClientRegistrationRepository clientRegistrationRepository)
             throws Exception {
         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
-        requestCache.setRequestMatcher(request -> "GET".equalsIgnoreCase(request.getMethod()));
+        requestCache.setRequestMatcher(request -> {
+            if (!"GET".equalsIgnoreCase(request.getMethod())) {
+                return false;
+            }
+            String uri = request.getRequestURI();
+            return "/".equals(uri) || "/account".equals(uri);
+        });
 
         return http
                 .csrf(csrf -> csrf.disable())
