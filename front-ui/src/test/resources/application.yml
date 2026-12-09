@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: front-ui
+  cloud:
+    config:
+      enabled: false
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: front-ui
+            client-secret: front-ui-secret
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid, profile
+            provider: keycloak
+        provider:
+          keycloak:
+            authorization-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/auth
+            token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
+            jwk-set-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/certs
+            user-info-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/userinfo
+            user-name-attribute: preferred_username
+            end-session-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/logout
+
+eureka:
+  client:
+    enabled: false
+
+server:
+  port: 8080

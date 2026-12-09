@@ -1,0 +1,150 @@
+{
+  "realm": "bank-realm",
+  "enabled": true,
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Regular bank user" },
+      { "name": "SERVICE", "description": "Generic service role" },
+      { "name": "ACCOUNTS_WRITE", "description": "Permission to write to accounts" },
+      { "name": "CASH_WRITE", "description": "Permission to perform cash operations" },
+      { "name": "TRANSFER_WRITE", "description": "Permission to perform transfers" },
+      { "name": "NOTIFICATIONS_WRITE", "description": "Permission to write notifications" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "front-ui",
+      "name": "Bank Front UI",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "front-ui-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [ "http://localhost:8080/login/oauth2/code/*" ],
+      "baseUrl": "http://localhost:8080",
+      "webOrigins": [ "http://localhost:8080" ],
+      "defaultClientScopes": [ "web-origins", "profile", "email", "roles" ],
+      "optionalClientScopes": [ "address", "phone", "offline_access" ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:8080"
+      }
+    },
+    {
+      "clientId": "accounts-service",
+      "name": "Accounts Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "accounts-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [ "roles" ]
+    },
+    {
+      "clientId": "cash-service",
+      "name": "Cash Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "cash-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [ "roles" ]
+    },
+    {
+      "clientId": "transfer-service",
+      "name": "Transfer Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "transfer-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [ "roles" ]
+    },
+    {
+      "clientId": "notifications-service",
+      "name": "Notifications Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "notifications-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [ "roles" ]
+    }
+  ],
+  "users": [
+    {
+      "username": "ivan",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Иван",
+      "lastName": "Иванов",
+      "email": "ivan@example.com",
+      "credentials": [
+        { "type": "password", "value": "password", "temporary": false }
+      ],
+      "realmRoles": [ "USER", "CASH_WRITE", "TRANSFER_WRITE" ]
+    },
+    {
+      "username": "petr",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Пётр",
+      "lastName": "Петров",
+      "email": "petr@example.com",
+      "credentials": [
+        { "type": "password", "value": "password", "temporary": false }
+      ],
+      "realmRoles": [ "USER", "CASH_WRITE", "TRANSFER_WRITE" ]
+    },
+    {
+      "username": "service-account-accounts-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "accounts-service",
+      "realmRoles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "username": "service-account-cash-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "cash-service",
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "username": "service-account-transfer-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "transfer-service",
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "username": "service-account-notifications-service",
+      "enabled": true,
+      "emailVerified": true,
+      "serviceAccountClientId": "notifications-service",
+      "realmRoles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "accounts-service",
+      "roles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "client": "cash-service",
+      "roles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+    },
+    {
+      "client": "transfer-service",
+      "roles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+    }
+  ]
+}

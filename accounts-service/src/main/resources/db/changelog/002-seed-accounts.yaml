@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-seed-accounts
+      author: bank
+      changes:
+        - sql:
+            sql: INSERT INTO accounts.account (login, name, birth_date, balance, roles)
+                 SELECT 'ivan', 'Иванов Иван', '2000-01-01', 1000.00, 'USER'
+                 WHERE NOT EXISTS (SELECT 1 FROM accounts.account WHERE login = 'ivan');
+        - sql:
+            sql: INSERT INTO accounts.account (login, name, birth_date, balance, roles)
+                 SELECT 'petr', 'Петров Петр', '1995-05-05', 500.00, 'USER'
+                 WHERE NOT EXISTS (SELECT 1 FROM accounts.account WHERE login = 'petr');

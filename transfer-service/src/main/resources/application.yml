@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: transfer-service
+  config:
+    import: optional:configserver:http://localhost:8888
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/bank-realm
+      client:
+        registration:
+          keycloak-cc:
+            provider: keycloak
+            client-id: transfer-service
+            client-secret: transfer-secret
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
+
+server:
+  port: 8083
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost
