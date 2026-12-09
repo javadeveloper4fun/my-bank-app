@@ -1,9 +1,8 @@
 spring:
   application:
     name: transfer-service
-  cloud:
-    config:
-      import: optional:configserver:http://localhost:8888
+  config:
+    import: optional:configserver:http://localhost:8888
   security:
     oauth2:
       resourceserver:

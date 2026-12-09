@@ -14,9 +14,8 @@ spring:
     show-sql: false
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
-  cloud:
-    config:
-      import: optional:configserver:http://localhost:8888
+  config:
+    import: optional:configserver:http://localhost:8888
   security:
     oauth2:
       resourceserver:
