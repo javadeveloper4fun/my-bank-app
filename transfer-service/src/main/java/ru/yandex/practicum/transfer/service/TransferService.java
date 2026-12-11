@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.transfer.client.AccountsClient;
-import ru.yandex.practicum.transfer.client.NotificationsClient;
+import ru.yandex.practicum.transfer.kafka.NotificationEvent;
+import ru.yandex.practicum.transfer.kafka.NotificationEventProducer;
 
 /**
  * Сервис переводов.
@@ -16,21 +17,23 @@ public class TransferService {
     private static final String CB = "accountsService";
 
     private final AccountsClient accountsClient;
-    private final NotificationsClient notificationsClient;
+    private final NotificationEventProducer notificationEventProducer;
 
     /**
      * Создает сервис переводов.
      *
-     * @param accountsClient      клиент accounts-service
-     * @param notificationsClient клиент notifications-service
+     * @param accountsClient         клиент accounts-service
+     * @param notificationEventProducer продюсер событий уведомлений в Kafka
      */
-    public TransferService(AccountsClient accountsClient, NotificationsClient notificationsClient) {
+    public TransferService(AccountsClient accountsClient,
+                           NotificationEventProducer notificationEventProducer) {
         this.accountsClient = accountsClient;
-        this.notificationsClient = notificationsClient;
+        this.notificationEventProducer = notificationEventProducer;
     }
 
     /**
-     * Выполняет перевод между пользователями.
+     * Выполняет перевод между пользователями. После успешного перевода публикует
+     * два события в Kafka: отправителю и получателю.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
@@ -42,8 +45,23 @@ public class TransferService {
             throw new IllegalArgumentException("Нельзя переводить средства самому себе");
         }
         accountsClient.transfer(fromLogin, toLogin, amount);
-        notificationsClient.notify(fromLogin, "TRANSFER", "Перевод " + amount + " пользователю " + toLogin);
-        notificationsClient.notify(toLogin, "TRANSFER", "Получен перевод " + amount + " от " + fromLogin);
+
+        notificationEventProducer.send(new NotificationEvent(
+                null,
+                "TRANSFER",
+                fromLogin,
+                "Перевод " + amount + " пользователю " + toLogin,
+                "transfer-service",
+                null
+        ));
+        notificationEventProducer.send(new NotificationEvent(
+                null,
+                "TRANSFER",
+                toLogin,
+                "Получен перевод " + amount + " от " + fromLogin,
+                "transfer-service",
+                null
+        ));
     }
 
     /**
