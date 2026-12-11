@@ -28,3 +28,18 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     hostname: localhost
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      delivery-timeout.ms: 120000
+    consumer:
+      enable-auto-commit: false
+    json:
+      trusted:
+        packages: ru.yandex.practicum.cash.kafka
