@@ -1,18 +1,17 @@
 package ru.yandex.practicum.accounts.service;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClient;
 import ru.yandex.practicum.accounts.domain.OutboxEvent;
+import ru.yandex.practicum.accounts.kafka.NotificationEvent;
+import ru.yandex.practicum.accounts.kafka.NotificationEventProducer;
 import ru.yandex.practicum.accounts.repository.OutboxRepository;
 
 /**
- * Планировщик отправки событий из outbox в notifications-service.
+ * Планировщик отправки событий из outbox в топик Kafka {@code bank.notifications}.
  */
 @Component
 public class OutboxScheduler {
@@ -22,22 +21,23 @@ public class OutboxScheduler {
     private static final int FIXED_DELAY_MS = 3000;
 
     private final OutboxRepository outboxRepository;
-    private final WebClient webClient;
+    private final NotificationEventProducer notificationEventProducer;
 
     /**
      * Создает планировщик outbox.
      *
-     * @param outboxRepository репозиторий событий outbox
-     * @param webClientBuilder builder WebClient с балансировкой нагрузки
+     * @param outboxRepository       репозиторий событий outbox
+     * @param notificationEventProducer продюсер событий уведомлений в Kafka
      */
     public OutboxScheduler(OutboxRepository outboxRepository,
-                           WebClient.Builder webClientBuilder) {
+                           NotificationEventProducer notificationEventProducer) {
         this.outboxRepository = outboxRepository;
-        this.webClient = webClientBuilder.build();
+        this.notificationEventProducer = notificationEventProducer;
     }
 
     /**
-     * Отправляет неотправленные события outbox в notifications-service.
+     * Отправляет неотправленные события outbox в Kafka.
+     * Событие из outbox помечается {@code sent=true} только после успешной отправки в Kafka.
      * Выполняется раз в 3 секунды.
      */
     @Scheduled(fixedDelay = FIXED_DELAY_MS)
@@ -45,16 +45,15 @@ public class OutboxScheduler {
         List<OutboxEvent> events = outboxRepository.findBySentFalseOrderByIdAsc();
         for (OutboxEvent event : events) {
             try {
-                webClient.post()
-                        .uri("http://notifications-service/api/notifications")
-                        .bodyValue(Map.of(
-                                "login", event.getLogin(),
-                                "eventType", event.getEventType(),
-                                "message", event.getMessage()
-                        ))
-                        .retrieve()
-                        .toBodilessEntity()
-                        .block();
+                NotificationEvent notificationEvent = new NotificationEvent(
+                        null,
+                        event.getEventType(),
+                        event.getLogin(),
+                        event.getMessage(),
+                        "accounts-service",
+                        event.getCreatedAt()
+                );
+                notificationEventProducer.send(notificationEvent);
 
                 event.setSent(true);
                 outboxRepository.save(event);
