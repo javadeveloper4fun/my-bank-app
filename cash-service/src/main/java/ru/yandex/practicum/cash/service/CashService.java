@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.cash.client.AccountsClient;
-import ru.yandex.practicum.cash.client.NotificationsClient;
+import ru.yandex.practicum.cash.kafka.NotificationEvent;
+import ru.yandex.practicum.cash.kafka.NotificationEventProducer;
 
 /**
  * Сервис операций с наличными.
@@ -16,21 +17,22 @@ public class CashService {
     private static final String CB = "accountsService";
 
     private final AccountsClient accountsClient;
-    private final NotificationsClient notificationsClient;
+    private final NotificationEventProducer notificationEventProducer;
 
     /**
      * Создает сервис наличных операций.
      *
-     * @param accountsClient      клиент accounts-service
-     * @param notificationsClient клиент notifications-service
+     * @param accountsClient        клиент accounts-service
+     * @param notificationEventProducer продюсер событий уведомлений в Kafka
      */
-    public CashService(AccountsClient accountsClient, NotificationsClient notificationsClient) {
+    public CashService(AccountsClient accountsClient,
+                       NotificationEventProducer notificationEventProducer) {
         this.accountsClient = accountsClient;
-        this.notificationsClient = notificationsClient;
+        this.notificationEventProducer = notificationEventProducer;
     }
 
     /**
-     * Пополняет счет пользователя.
+     * Пополняет счет пользователя. После успешного пополнения публикует событие DEPOSIT в Kafka.
      *
      * @param login  логин пользователя
      * @param amount сумма
@@ -39,12 +41,19 @@ public class CashService {
     @CircuitBreaker(name = CB, fallbackMethod = "fallbackBalance")
     public BigDecimal deposit(String login, BigDecimal amount) {
         BigDecimal balance = accountsClient.deposit(login, amount);
-        notificationsClient.notify(login, "DEPOSIT", "Пополнение на сумму " + amount);
+        notificationEventProducer.send(new NotificationEvent(
+                null,
+                "DEPOSIT",
+                login,
+                "Пополнение на сумму " + amount,
+                "cash-service",
+                null
+        ));
         return balance;
     }
 
     /**
-     * Снимает средства со счета пользователя.
+     * Снимает средства со счета пользователя. После успешного снятия публикует событие WITHDRAW в Kafka.
      *
      * @param login  логин пользователя
      * @param amount сумма
@@ -53,7 +62,14 @@ public class CashService {
     @CircuitBreaker(name = CB, fallbackMethod = "fallbackBalance")
     public BigDecimal withdraw(String login, BigDecimal amount) {
         BigDecimal balance = accountsClient.withdraw(login, amount);
-        notificationsClient.notify(login, "WITHDRAW", "Снятие на сумму " + amount);
+        notificationEventProducer.send(new NotificationEvent(
+                null,
+                "WITHDRAW",
+                login,
+                "Снятие на сумму " + amount,
+                "cash-service",
+                null
+        ));
         return balance;
     }
 
