@@ -5,6 +5,13 @@ import java.util.UUID;
 
 /**
  * Событие уведомления, отправляемое в Kafka.
+ *
+ * @param eventId   идентификатор события
+ * @param eventType тип события
+ * @param login      логин пользователя
+ * @param message    текст уведомления
+ * @param source     источник события
+ * @param createdAt время создания события
  */
 public record NotificationEvent(
         String eventId,
