@@ -1,5 +1,7 @@
 package ru.yandex.practicum.notifications.kafka;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
@@ -8,13 +10,14 @@ import ru.yandex.practicum.notifications.service.NotificationService;
 
 /**
  * Консьюмер событий уведомлений из топика Kafka {@code bank.notifications}.
- * Сохраняет каждое событие в БД и подтверждает оффсет только после успешного сохранения
- * (семантика at-least-once).
+ * Принимает JSON-строку, десерилизует в {@link NotificationEvent} и сохраняет в БД.
+ * Подтверждает оффсет только после успешного сохранения (семантика at-least-once).
  */
 @Component
 public class NotificationEventListener {
 
     private final NotificationService notificationService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Создает консьюмер событий уведомлений.
@@ -23,18 +26,20 @@ public class NotificationEventListener {
      */
     public NotificationEventListener(NotificationService notificationService) {
         this.notificationService = notificationService;
+        this.objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
     }
 
     /**
      * Обрабатывает событие уведомления из Kafka.
      * Сохраняет уведомление в БД и только потом подтверждает оффсет (acknowledge).
      *
-     * @param event событие уведомления из топика
-     * @param ack   подтверждение оффсета Kafka
+     * @param json JSON-строка события уведомления из топика
+     * @param ack  подтверждение оффсета Kafka
      */
     @KafkaListener(topics = "${app.kafka.notifications-topic:bank.notifications}")
-    public void onNotification(NotificationEvent event, Acknowledgment ack) {
+    public void onNotification(String json, Acknowledgment ack) {
         try {
+            NotificationEvent event = objectMapper.readValue(json, NotificationEvent.class);
             NotificationRequest request = new NotificationRequest(
                     event.login(),
                     event.eventType(),

@@ -16,6 +16,17 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   config:
     import: optional:configserver:http://localhost:8888
+  kafka:
+    consumer:
+      group-id: notifications-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: manual_immediate
+    json:
+      trusted:
+        packages: ru.yandex.practicum.notifications.kafka
 
 server:
   port: 8084
@@ -26,18 +37,6 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     hostname: localhost
-
-spring:
-  kafka:
-    consumer:
-      group-id: notifications-service
-      auto-offset-reset: earliest
-      enable-auto-commit: false
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-    json:
-      trusted:
-        packages: ru.yandex.practicum.notifications.kafka
 
 app:
   kafka:

@@ -30,18 +30,6 @@ spring:
         provider:
           keycloak-cc:
             token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
-
-server:
-  port: 8081
-
-eureka:
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-  instance:
-    hostname: localhost
-
-spring:
   kafka:
     bootstrap-servers: localhost:9092
     producer:
@@ -55,3 +43,13 @@ spring:
     json:
       trusted:
         packages: ru.yandex.practicum.accounts.kafka
+
+server:
+  port: 8081
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost

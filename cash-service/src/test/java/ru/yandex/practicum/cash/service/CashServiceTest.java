@@ -3,11 +3,13 @@ package ru.yandex.practicum.cash.service;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.yandex.practicum.cash.client.AccountsClient;
-import ru.yandex.practicum.cash.client.NotificationsClient;
+import ru.yandex.practicum.cash.kafka.NotificationEvent;
+import ru.yandex.practicum.cash.kafka.NotificationEventProducer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.times;
@@ -24,16 +26,16 @@ class CashServiceTest {
     private AccountsClient accountsClient;
 
     @Mock
-    private NotificationsClient notificationsClient;
+    private NotificationEventProducer notificationEventProducer;
 
     @InjectMocks
     private CashService cashService;
 
     /**
-     * Проверяет успешное пополнение с вызовами клиентов accounts и notifications.
+     * Проверяет успешное пополнение с вызовами клиентов accounts и отправкой события в Kafka.
      */
     @Test
-    void depositCallsClientsAndReturnsBalance() {
+    void depositCallsAccountsAndSendsEvent() {
         when(accountsClient.deposit("ivan", BigDecimal.valueOf(300)))
                 .thenReturn(BigDecimal.valueOf(1300));
 
@@ -41,15 +43,18 @@ class CashServiceTest {
 
         assertEquals(BigDecimal.valueOf(1300), result);
         verify(accountsClient, times(1)).deposit("ivan", BigDecimal.valueOf(300));
-        verify(notificationsClient, times(1))
-                .notify("ivan", "DEPOSIT", "Пополнение на сумму 300");
+        verify(notificationEventProducer, times(1))
+                .send(ArgumentMatchers.argThat(event ->
+                        "DEPOSIT".equals(event.eventType())
+                                && "ivan".equals(event.login())
+                                && event.source().equals("cash-service")));
     }
 
     /**
-     * Проверяет успешное снятие с вызовами клиентов accounts и notifications.
+     * Проверяет успешное снятие с вызовами клиентов accounts и отправкой события в Kafka.
      */
     @Test
-    void withdrawCallsClientsAndReturnsBalance() {
+    void withdrawCallsAccountsAndSendsEvent() {
         when(accountsClient.withdraw("ivan", BigDecimal.valueOf(100)))
                 .thenReturn(BigDecimal.valueOf(1200));
 
@@ -57,7 +62,10 @@ class CashServiceTest {
 
         assertEquals(BigDecimal.valueOf(1200), result);
         verify(accountsClient, times(1)).withdraw("ivan", BigDecimal.valueOf(100));
-        verify(notificationsClient, times(1))
-                .notify("ivan", "WITHDRAW", "Снятие на сумму 100");
+        verify(notificationEventProducer, times(1))
+                .send(ArgumentMatchers.argThat(event ->
+                        "WITHDRAW".equals(event.eventType())
+                                && "ivan".equals(event.login())
+                                && event.source().equals("cash-service")));
     }
 }
