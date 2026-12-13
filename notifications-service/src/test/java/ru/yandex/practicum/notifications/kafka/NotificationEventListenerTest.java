@@ -1,14 +1,14 @@
 package ru.yandex.practicum.notifications.kafka;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import ru.yandex.practicum.notifications.domain.Notification;
 import ru.yandex.practicum.notifications.repository.NotificationRepository;
 
@@ -17,8 +17,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Интеграционный тест консьюмера событий уведомлений notifications-service через встроенный Kafka.
  */
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@ActiveProfiles("test")
 @EmbeddedKafka(topics = "bank.notifications", partitions = 3)
+@TestPropertySource(properties = {
+        "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
+        "spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer",
+        "spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer",
+        "spring.kafka.producer.properties.spring.json.add.type.headers=false"
+})
 @DirtiesContext
 class NotificationEventListenerTest {
 
@@ -26,15 +33,12 @@ class NotificationEventListenerTest {
     private KafkaTemplate<String, Object> kafkaTemplate;
 
     @Autowired
-    private EmbeddedKafkaBroker embeddedKafka;
-
-    @Autowired
     private NotificationRepository notificationRepository;
-
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     /**
      * Проверяет чтение события из Kafka и сохранение в БД (at-least-once).
+     *
+     * @throws Exception при ошибке отправки в тестовый брокер
      */
     @Test
     void consumeEventAndSaveToDb() throws Exception {
@@ -46,9 +50,8 @@ class NotificationEventListenerTest {
                 "cash-service", null
         );
 
-        kafkaTemplate.send("bank.notifications", "ivan", objectMapper.writeValueAsString(event)).get();
+        kafkaTemplate.send("bank.notifications", "ivan", event).get();
 
-        // Ждём обработки события консьюмером (at-least-once — возможны дубли)
         int attempts = 0;
         while (notificationRepository.count() == 0 && attempts++ < 100) {
             Thread.sleep(100);
@@ -56,7 +59,7 @@ class NotificationEventListenerTest {
 
         long count = notificationRepository.count();
         assertThat(count).isGreaterThanOrEqualTo(1);
-        java.util.List<Notification> saved = notificationRepository.findAll();
+        List<Notification> saved = notificationRepository.findAll();
         Notification ivanNotification = saved.stream()
                 .filter(n -> "ivan".equals(n.getLogin()) && "DEPOSIT".equals(n.getEventType()))
                 .findFirst()

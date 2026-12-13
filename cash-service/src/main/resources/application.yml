@@ -25,12 +25,9 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       acks: all
       retries: 3
-      delivery-timeout.ms: 120000
-    consumer:
-      enable-auto-commit: false
-    json:
-      trusted:
-        packages: ru.yandex.practicum.cash.kafka
+      properties:
+        delivery.timeout.ms: 120000
+        spring.json.add.type.headers: false
 
 server:
   port: 8082

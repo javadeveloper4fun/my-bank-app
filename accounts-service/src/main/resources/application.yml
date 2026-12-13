@@ -21,15 +21,6 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8180/realms/bank-realm
-      client:
-        registration:
-          keycloak-cc:
-            client-id: accounts-service
-            client-secret: accounts-secret
-            authorization-grant-type: client_credentials
-        provider:
-          keycloak-cc:
-            token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
   kafka:
     bootstrap-servers: localhost:9092
     producer:
@@ -37,12 +28,9 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       acks: all
       retries: 3
-      delivery-timeout.ms: 120000
-    consumer:
-      enable-auto-commit: false
-    json:
-      trusted:
-        packages: ru.yandex.practicum.accounts.kafka
+      properties:
+        delivery.timeout.ms: 120000
+        spring.json.add.type.headers: false
 
 server:
   port: 8081

@@ -21,16 +21,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/bank-realm
-      client:
-        registration:
-          keycloak-cc:
-            client-id: accounts-service
-            client-secret: accounts-secret
-            authorization-grant-type: client_credentials
-        provider:
-          keycloak-cc:
-            token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
+          issuer-uri:
   task:
     scheduling:
       enabled: false
