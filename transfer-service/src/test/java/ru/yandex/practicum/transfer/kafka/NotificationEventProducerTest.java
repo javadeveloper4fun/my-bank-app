@@ -34,7 +34,7 @@ class NotificationEventProducerTest {
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     /**
-     * Проверяет отправка двух событий TRANSFER (отправителю и получателю) в топик bank.notifications.
+     * Проверяет отправку двух событий TRANSFER (отправителю и получателю) в топик bank.notifications.
      */
     @Test
     void sendTransferEventsToKafka() throws Exception {

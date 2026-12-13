@@ -2,7 +2,6 @@ package ru.yandex.practicum.cash.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +34,7 @@ class NotificationEventProducerTest {
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     /**
-     * Проверяет отправка события DEPOSIT в топик bank.notifications.
+     * Проверяет отправку события DEPOSIT в топик bank.notifications.
      */
     @Test
     void sendDepositEventToKafka() throws Exception {
@@ -71,7 +70,7 @@ class NotificationEventProducerTest {
     }
 
     /**
-     * Проверяет отправка события WITHDRAW в топик bank.notifications.
+     * Проверяет отправку события WITHDRAW в топик bank.notifications.
      */
     @Test
     void sendWithdrawEventToKafka() throws Exception {

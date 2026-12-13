@@ -32,7 +32,7 @@ class NotificationEventProducerTest {
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     /**
-     * Проверяет отправка события в топик bank.notifications и его получение обратно.
+     * Проверяет отправку события в топик bank.notifications и его получение обратно.
      */
     @Test
     void sendEventToKafka() throws Exception {

@@ -1,5 +1,6 @@
 package ru.yandex.practicum.accounts.config;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -19,7 +20,6 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-import java.time.Instant;
 
 /**
  * Конфигурация OAuth2 Resource Server с извлечением ролей из Keycloak JWT.
