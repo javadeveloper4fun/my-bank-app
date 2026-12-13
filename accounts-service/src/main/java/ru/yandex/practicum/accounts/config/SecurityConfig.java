@@ -83,6 +83,8 @@ public class SecurityConfig {
     /**
      * Test-only JWT decoder that accepts any token without validation against Keycloak.
      * Used in {@code test} profile so integration tests do not require a running Keycloak.
+     *
+     * @return JWT decoder for test profile
      */
     @Bean
     @Profile("test")
