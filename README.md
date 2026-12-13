@@ -57,7 +57,8 @@
 
 | Топик | Назначение | Продюсеры | Consumer |
 |-------|------------|-----------|----------|
-| bank.notifications | События уведомлений | accounts-service, cash-service, transfer-service | notifications-service |
+| `bank.notifications` | События уведомлений (3 партиции) | accounts-service, cash-service, transfer-service | notifications-service |
+| `bank.notifications.DLT` | Dead Letter Topic для сбойных сообщений (1 партиция) | notifications-service (DeadLetterPublishingRecoverer) | — (ручной разбор / мониторинг) |
 
 ## Реализованные паттерны
 
@@ -158,29 +159,3 @@ docker compose down -v
 ```powershell
 .\mvnw.cmd test
 ```
-
-## Ограничения
-
-- Не реализовано: ELK-стек, мониторинг, распределённые трассировки, Kafka Streams, Schema Registry.
-
-## Альтернативное развёртывание Apache Kafka через Helm (Kubernetes)
-
-*Согласно материалам курса, платформа Apache Kafka может быть развёрнута в Kubernetes отдельным релизом.*
-
-1. Добавьте репозиторий с Helm-чартом:
-   ```bash
-   helm repo add kafka-repo https://helm-charts.itboon.top/kafka
-   helm repo update
-   ```
-2. Установите релиз Kafka (1 брокер для минимизации ресурсов):
-   ```bash
-   helm install kafka kafka-repo/kafka --set broker.replicaCount=1
-   ```
-3. Адрес брокера внутри кластера для подключения микросервисов:
-   `kafka-broker-0.kafka-headless.default.svc.cluster.local:9092`
-
-4. При развёртывании приложения в Kubernetes переопределите адрес брокера через переменную окружения:
-   ```yaml
-   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-broker-0.kafka-headless.default.svc.cluster.local:9092
-   ```
-   (для Docker Compose используется `SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092`).
