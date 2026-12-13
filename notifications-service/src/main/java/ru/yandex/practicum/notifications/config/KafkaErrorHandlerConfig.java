@@ -20,7 +20,7 @@ import org.springframework.util.backoff.FixedBackOff;
 @Configuration
 public class KafkaErrorHandlerConfig {
 
-    private static final Logger log = LoggerFactory.getLogger(KafkaErrorHandlerConfig.class);
+    private static final Logger LOG = LoggerFactory.getLogger(KafkaErrorHandlerConfig.class);
 
     /**
      * Создаёт обработчик ошибок с механизмом Dead Letter Queue.
@@ -32,7 +32,7 @@ public class KafkaErrorHandlerConfig {
     public CommonErrorHandler errorHandler(KafkaTemplate<String, Object> kafkaTemplate) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
                 (ConsumerRecord<?, ?> record, Exception ex) -> {
-                    log.error("Ошибка обработки сообщения из топика {}. Отправка в DLT. Причина: {}",
+                    LOG.error("Ошибка обработки сообщения из топика {}. Отправка в DLT. Причина: {}",
                             record.topic(), ex.getMessage());
                     return new TopicPartition(record.topic() + ".DLT", record.partition());
                 });

@@ -1,6 +1,9 @@
 spring:
   application:
     name: notifications-service
+  main:
+    web-application-type: none
+    keep-alive: true
   datasource:
     url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=notifications
     username: bank_user
