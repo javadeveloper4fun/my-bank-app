@@ -26,7 +26,7 @@
       "secret": "front-ui-secret",
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [ "http://localhost:8080/login/oauth2/code/*" ],
       "baseUrl": "http://localhost:8080",
@@ -108,7 +108,7 @@
       "enabled": true,
       "emailVerified": true,
       "serviceAccountClientId": "accounts-service",
-      "realmRoles": [ "SERVICE" ]
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE" ]
     },
     {
       "username": "service-account-cash-service",

@@ -178,3 +178,9 @@ docker compose down -v
    ```
 3. Адрес брокера внутри кластера для подключения микросервисов:
    `kafka-broker-0.kafka-headless.default.svc.cluster.local:9092`
+
+4. При развёртывании приложения в Kubernetes переопределите адрес брокера через переменную окружения:
+   ```yaml
+   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-broker-0.kafka-headless.default.svc.cluster.local:9092
+   ```
+   (для Docker Compose используется `SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092`).

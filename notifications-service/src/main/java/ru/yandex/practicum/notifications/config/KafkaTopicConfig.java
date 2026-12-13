@@ -8,7 +8,7 @@ import org.springframework.kafka.config.TopicBuilder;
 
 /**
  * Конфигурация создания топиков Apache Kafka для сервиса уведомлений.
- * Явно создаёт топик уведомлений в брокере при запуске приложения.
+ * Явно создаёт топик уведомлений и топик мёртвых писем в брокере при запуске приложения.
  */
 @Configuration
 public class KafkaTopicConfig {
@@ -37,6 +37,19 @@ public class KafkaTopicConfig {
         return TopicBuilder.name(notificationsTopic)
                 .partitions(PARTITIONS)
                 .replicas(REPLICAS)
+                .build();
+    }
+
+    /**
+     * Регистрирует бин топика мёртвых писем (Dead Letter Queue) для сбойных сообщений уведомлений.
+     *
+     * @return описание DLT-топика {@link NewTopic}
+     */
+    @Bean
+    public NewTopic notificationsDltTopic() {
+        return TopicBuilder.name(notificationsTopic + ".DLT")
+                .partitions(1)
+                .replicas(1)
                 .build();
     }
 }
