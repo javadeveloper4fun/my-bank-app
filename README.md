@@ -48,7 +48,7 @@
 | accounts-service | 8081 | Профили, счета, балансы, Transactional Outbox → Kafka |
 | cash-service | 8082 | Пополнение/снятие, события DEPOSIT/WITHDRAW в Kafka |
 | transfer-service | 8083 | Переводы между счетами, события TRANSFER в Kafka |
-| notifications-service | 8084 | Чтение событий из топика Kafka, сохранение в БД |
+| notifications-service | — | Чтение событий из топика Kafka, сохранение в БД (non-web) |
 | kafka | 9092 | Apache Kafka broker (KRaft), топик `bank.notifications` |
 | postgres | 5434 | PostgreSQL 16, схемы `accounts` и `notifications` |
 | keycloak | 8180 | Сервер авторизации OAuth 2.0, realm `bank-realm` |
@@ -161,4 +161,20 @@ docker compose down -v
 
 ## Ограничения
 
-- Не реализовано: ELK-стек, Health Check, мониторинг, распределённые трассировки, Kafka Streams, Schema Registry, Kubernetes Helm-чарты (достаточно Docker Compose).
+- Не реализовано: ELK-стек, мониторинг, распределённые трассировки, Kafka Streams, Schema Registry.
+
+## Альтернативное развёртывание Apache Kafka через Helm (Kubernetes)
+
+*Согласно материалам курса, платформа Apache Kafka может быть развёрнута в Kubernetes отдельным релизом.*
+
+1. Добавьте репозиторий с Helm-чартом:
+   ```bash
+   helm repo add kafka-repo https://helm-charts.itboon.top/kafka
+   helm repo update
+   ```
+2. Установите релиз Kafka (1 брокер для минимизации ресурсов):
+   ```bash
+   helm install kafka kafka-repo/kafka --set broker.replicaCount=1
+   ```
+3. Адрес брокера внутри кластера для подключения микросервисов:
+   `kafka-broker-0.kafka-headless.default.svc.cluster.local:9092`

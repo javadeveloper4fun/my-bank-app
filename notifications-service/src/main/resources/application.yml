@@ -31,9 +31,11 @@ spring:
         spring.json.trusted.packages: ru.yandex.practicum.notifications.kafka
     listener:
       ack-mode: manual_immediate
-
-server:
-  port: 8084
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
 
 eureka:
   client:
