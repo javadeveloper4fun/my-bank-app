@@ -90,6 +90,10 @@ public class SecurityConfig {
     @Profile("test")
     public JwtDecoder testJwtDecoder() {
         return token -> Jwt.withTokenValue(token)
+                .header("alg", "none")
+                .claim("preferred_username", "service")
+                .claim("scope", "SERVICE ACCOUNTS_WRITE")
+                .claim("realm_access", java.util.Map.of("roles", List.of("SERVICE", "ACCOUNTS_WRITE")))
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(3600))
                 .build();
