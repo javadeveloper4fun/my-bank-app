@@ -1,6 +1,19 @@
 spring:
   application:
     name: cash-service
+  datasource:
+    url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=cash
+    username: bank_user
+    password: bank_password
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: cash
+    show-sql: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   config:
     import: optional:configserver:http://localhost:8888
   security:

@@ -2,6 +2,9 @@ package ru.yandex.practicum.transfer.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,19 +13,19 @@ import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import ru.yandex.practicum.transfer.client.AccountsClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Интеграционный тест продюсера событий уведомлений transfer-service через встроенный Kafka.
+ * Интеграционный тест отправки уведомлений transfer-service в Kafka.
  */
 @SpringBootTest
 @EmbeddedKafka(topics = "bank.notifications", partitions = 3)
 @DirtiesContext
+@TestPropertySource(properties = "app.outbox.scheduler.enabled=false")
 class NotificationEventProducerTest {
 
     @Autowired
@@ -31,10 +34,13 @@ class NotificationEventProducerTest {
     @Autowired
     private EmbeddedKafkaBroker embeddedKafka;
 
+    @MockitoBean
+    private AccountsClient accountsClient;
+
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     /**
-     * Проверяет отправку двух событий TRANSFER (отправителю и получателю) в топик bank.notifications.
+     * Проверяет отправку двух событий TRANSFER (отправитель и получатель) в топик bank.notifications.
      */
     @Test
     void sendTransferEventsToKafka() throws Exception {

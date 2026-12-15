@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
 /**
- * Главный класс микросервиса переводов между счетами.
+ * Главный класс микросервиса переводов.
  */
 @SpringBootApplication
 @EnableDiscoveryClient

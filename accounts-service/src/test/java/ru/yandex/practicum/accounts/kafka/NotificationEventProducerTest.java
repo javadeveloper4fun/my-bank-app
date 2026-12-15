@@ -10,6 +10,7 @@ import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.Map;
 
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Интеграционный тест продюсера событий уведомлений accounts-service через встроенный Kafka.
  */
 @SpringBootTest
+@ActiveProfiles("test")
 @EmbeddedKafka(topics = "bank.notifications", partitions = 3)
 @DirtiesContext
 class NotificationEventProducerTest {

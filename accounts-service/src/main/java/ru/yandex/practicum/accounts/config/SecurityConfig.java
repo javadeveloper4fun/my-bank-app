@@ -1,6 +1,5 @@
 package ru.yandex.practicum.accounts.config;
 
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -9,14 +8,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -80,22 +77,4 @@ public class SecurityConfig {
         return Collections.emptyList();
     }
 
-    /**
-     * Test-only JWT decoder that accepts any token without validation against Keycloak.
-     * Used in {@code test} profile so integration tests do not require a running Keycloak.
-     *
-     * @return JWT decoder for test profile
-     */
-    @Bean
-    @Profile("test")
-    public JwtDecoder testJwtDecoder() {
-        return token -> Jwt.withTokenValue(token)
-                .header("alg", "none")
-                .claim("preferred_username", "service")
-                .claim("scope", "SERVICE ACCOUNTS_WRITE")
-                .claim("realm_access", java.util.Map.of("roles", List.of("SERVICE", "ACCOUNTS_WRITE")))
-                .issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(3600))
-                .build();
-    }
 }

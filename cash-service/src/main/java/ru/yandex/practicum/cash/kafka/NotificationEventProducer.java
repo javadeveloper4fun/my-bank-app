@@ -5,7 +5,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Продюсер событий уведомлений в топик Kafka {@code bank.notifications}.
- * Отправка блокирующая ( {@code KafkaTemplate.send(...).get()} ), семантика at-least-once.
+ * Синхронный вызов {@code kafkaTemplate.send(...).get()} гарантирует,
+ * что ошибка доставки пробрасывается в вызывающий поток.
  */
 @Component
 public class NotificationEventProducer {
@@ -25,7 +26,8 @@ public class NotificationEventProducer {
 
     /**
      * Отправляет событие уведомления в Kafka.
-     * Блокирует поток до получения подтверждения от брокера (acks = all).
+     * Синхронный вызов с {@code .get()} гарантирует,
+     * что ошибка доставки пробрасывается в вызывающий поток.
      *
      * @param event событие уведомления
      */

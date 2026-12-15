@@ -26,7 +26,7 @@ public class OutboxScheduler {
     /**
      * Создает планировщик outbox.
      *
-     * @param outboxRepository       репозиторий событий outbox
+     * @param outboxRepository          репозиторий событий outbox
      * @param notificationEventProducer продюсер событий уведомлений в Kafka
      */
     public OutboxScheduler(OutboxRepository outboxRepository,
@@ -37,8 +37,7 @@ public class OutboxScheduler {
 
     /**
      * Отправляет неотправленные события outbox в Kafka.
-     * Событие из outbox помечается {@code sent=true} только после успешной отправки в Kafka.
-     * Выполняется раз в 3 секунды.
+     * Событие помечается {@code sent=true} только после успешной отправки в Kafka.
      */
     @Scheduled(fixedDelay = FIXED_DELAY_MS)
     public void sendOutboxEvents() {
@@ -46,7 +45,7 @@ public class OutboxScheduler {
         for (OutboxEvent event : events) {
             try {
                 NotificationEvent notificationEvent = new NotificationEvent(
-                        null,
+                        event.getEventId(),
                         event.getEventType(),
                         event.getLogin(),
                         event.getMessage(),

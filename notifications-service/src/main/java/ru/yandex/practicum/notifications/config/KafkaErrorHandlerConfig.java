@@ -34,7 +34,7 @@ public class KafkaErrorHandlerConfig {
                 (ConsumerRecord<?, ?> record, Exception ex) -> {
                     LOG.error("Ошибка обработки сообщения из топика {}. Отправка в DLT. Причина: {}",
                             record.topic(), ex.getMessage());
-                    return new TopicPartition(record.topic() + ".DLT", record.partition());
+                    return new TopicPartition(record.topic() + ".DLT", -1);
                 });
 
         // 1 начальная попытка + 2 ретрая (всего 3) с интервалом 1 секунда

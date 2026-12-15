@@ -26,6 +26,7 @@ replay_pid*
 # Локальные служебные файлы анализа (не коммитить)
 analize.txt
 script_java_full_4.ps1
+script_java_full_5.ps1
 # IDE
 .idea/
 *.iml

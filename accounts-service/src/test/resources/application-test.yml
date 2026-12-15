@@ -22,9 +22,6 @@ spring:
       resourceserver:
         jwt:
           issuer-uri:
-  task:
-    scheduling:
-      enabled: false
 
 server:
   port: 8081
@@ -32,3 +29,8 @@ server:
 eureka:
   client:
     enabled: false
+
+app:
+  outbox:
+    scheduler:
+      enabled: false

@@ -15,13 +15,14 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.yandex.practicum.cash.config.SecurityConfig;
+import ru.yandex.practicum.cash.config.TestSecurityConfig;
 import ru.yandex.practicum.cash.service.CashService;
 
 /**
  * Тесты контроллера cash-service.
  */
 @WebMvcTest(CashController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, TestSecurityConfig.class})
 class CashControllerTest {
 
     @Autowired

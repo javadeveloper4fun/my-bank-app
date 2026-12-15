@@ -20,6 +20,9 @@ public class OutboxEvent {
     @Column(name = "id")
     private Long id;
 
+    @Column(name = "event_id", nullable = false, length = 64)
+    private String eventId;
+
     @Column(name = "login", nullable = false)
     private String login;
 
@@ -51,6 +54,24 @@ public class OutboxEvent {
      */
     public void setId(Long id) {
         this.id = id;
+    }
+
+    /**
+     * Возвращает идентификатор события для Kafka.
+     *
+     * @return идентификатор события
+     */
+    public String getEventId() {
+        return eventId;
+    }
+
+    /**
+     * Устанавливает идентификатор события для Kafka.
+     *
+     * @param eventId идентификатор события
+     */
+    public void setEventId(String eventId) {
+        this.eventId = eventId;
     }
 
     /**

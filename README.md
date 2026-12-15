@@ -50,7 +50,7 @@
 | transfer-service | 8083 | Переводы между счетами, события TRANSFER в Kafka |
 | notifications-service | — | Чтение событий из топика Kafka, сохранение в БД (non-web) |
 | kafka | 9092 | Apache Kafka broker (KRaft), топик `bank.notifications` |
-| postgres | 5434 | PostgreSQL 16, схемы `accounts` и `notifications` |
+| postgres | 5434 | PostgreSQL 16, схемы `accounts`, `cash`, `transfer`, `notifications` |
 | keycloak | 8180 | Сервер авторизации OAuth 2.0, realm `bank-realm` |
 
 ## Топики Kafka
@@ -67,7 +67,7 @@
 - API Gateway + JWT Token Relay
 - OAuth2: Authorization Code (фронт) и Client Credentials (межсервисное взаимодействие)
 - JWT Resource Server во всех микросервисах (кроме Notifications — взаимодействие только через Kafka)
-- Database per Service (схемы `accounts` и `notifications` в одной PostgreSQL)
+- Database per Service (схемы `accounts`, `cash`, `transfer`, `notifications` в одной PostgreSQL)
 - Circuit Breaker (Resilience4j) для межсервисных вызовов
 - Transactional Outbox (Accounts → Kafka)
 - Spring Kafka (продюсеры, консьюмер, at-least-once, ручное подтверждение оффсета)

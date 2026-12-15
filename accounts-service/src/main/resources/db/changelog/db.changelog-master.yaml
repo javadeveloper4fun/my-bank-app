@@ -8,3 +8,6 @@ databaseChangeLog:
   - include:
       file: 003-outbox-schema.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 004-outbox-event-id.yaml
+      relativeToChangelogFile: true
