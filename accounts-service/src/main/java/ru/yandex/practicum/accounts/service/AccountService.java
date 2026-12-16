@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,14 +53,14 @@ public class AccountService {
     }
 
     /**
-     * Обновляет профиль пользователя с проверкой возраста (18+).
+     * Обновляет профиль пользователя и проверяет возраст (18+).
      * Событие {@code PROFILE_UPDATE} сохраняется в outbox в той же транзакции.
      *
      * @param login   логин пользователя
      * @param request новые данные профиля
-     * @return обновлённый DTO профиля
+     * @return обновленный DTO профиля
      * @throws AccountNotFoundException если аккаунт не найден
-     * @throws IllegalArgumentException если возраст менее 18 лет
+     * @throws IllegalArgumentException если возраст меньше 18 лет
      */
     @Transactional
     public AccountDto updateProfile(String login, UpdateProfileRequest request) {
@@ -71,13 +72,8 @@ public class AccountService {
         account.setBirthDate(request.birthDate());
         accountRepository.save(account);
 
-        OutboxEvent event = new OutboxEvent();
-        event.setLogin(login);
-        event.setEventType("PROFILE_UPDATE");
-        event.setMessage("Профиль обновлен для пользователя " + login);
-        event.setSent(false);
-        event.setCreatedAt(LocalDateTime.now());
-        outboxRepository.save(event);
+        saveOutboxEvent(login, "PROFILE_UPDATE", "Профиль обновлен для пользователя " + login,
+                LocalDateTime.now());
 
         return toDto(account);
     }
@@ -86,7 +82,7 @@ public class AccountService {
      * Возвращает список остальных пользователей для переводов.
      *
      * @param excludeLogin логин текущего пользователя
-     * @return список DTO получателей
+     * @return список DTO пользователей
      */
     public List<OthersAccountDto> getOthers(String excludeLogin) {
         return accountRepository.findAll().stream()
@@ -96,11 +92,12 @@ public class AccountService {
     }
 
     /**
-     * Внутреннее пополнение счета с блокировкой строки аккаунта.
+     * Выполняет пополнение счёта с блокировкой строки аккаунта.
+     * Событие {@code DEPOSIT} сохраняется в outbox в той же транзакции.
      *
      * @param login  логин пользователя
      * @param amount сумма пополнения
-     * @return обновлённый баланс
+     * @return обновленный баланс
      * @throws AccountNotFoundException если аккаунт не найден
      * @throws IllegalArgumentException если сумма не положительная
      */
@@ -109,15 +106,19 @@ public class AccountService {
         validateAmount(amount);
         Account account = getAccountForUpdate(login);
         account.setBalance(account.getBalance().add(amount));
-        return accountRepository.save(account).getBalance();
+        BigDecimal updatedBalance = accountRepository.save(account).getBalance();
+
+        saveOutboxEvent(login, "DEPOSIT", "Пополнение на сумму " + amount, LocalDateTime.now());
+        return updatedBalance;
     }
 
     /**
-     * Внутреннее снятие средств со счета с блокировкой строки аккаунта.
+     * Выполняет снятие средств со счёта с блокировкой строки аккаунта.
+     * Событие {@code WITHDRAW} сохраняется в outbox в той же транзакции.
      *
      * @param login  логин пользователя
      * @param amount сумма снятия
-     * @return обновлённый баланс
+     * @return обновленный баланс
      * @throws AccountNotFoundException    если аккаунт не найден
      * @throws IllegalArgumentException    если сумма не положительная
      * @throws InsufficientFundsException  если средств недостаточно
@@ -128,12 +129,16 @@ public class AccountService {
         Account account = getAccountForUpdate(login);
         ensureSufficientFunds(account, amount);
         account.setBalance(account.getBalance().subtract(amount));
-        return accountRepository.save(account).getBalance();
+        BigDecimal updatedBalance = accountRepository.save(account).getBalance();
+
+        saveOutboxEvent(login, "WITHDRAW", "Снятие на сумму " + amount, LocalDateTime.now());
+        return updatedBalance;
     }
 
     /**
-     * Внутренний перевод между счетами с блокировкой строки аккаунтов.
-     * Аккаунты блокируются в алфавитном порядке логинов для предотвращения deadlock.
+     * Выполняет перевод средств между счетами с блокировкой строк аккаунтов.
+     * Счета блокируются в лексикографическом порядке логинов для предотвращения deadlock.
+     * Оба события {@code TRANSFER} сохраняются в outbox в той же транзакции.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
@@ -170,16 +175,31 @@ public class AccountService {
         to.setBalance(to.getBalance().add(amount));
         accountRepository.save(from);
         accountRepository.save(to);
+
+        LocalDateTime now = LocalDateTime.now();
+        saveOutboxEvent(fromLogin, "TRANSFER", "Перевод " + amount + " пользователю " + toLogin, now);
+        saveOutboxEvent(toLogin, "TRANSFER", "Получен перевод " + amount + " от " + fromLogin, now);
+    }
+
+    private void saveOutboxEvent(String login, String eventType, String message, LocalDateTime createdAt) {
+        OutboxEvent event = new OutboxEvent();
+        event.setEventId(UUID.randomUUID().toString());
+        event.setLogin(login);
+        event.setEventType(eventType);
+        event.setMessage(message);
+        event.setSent(false);
+        event.setCreatedAt(createdAt);
+        outboxRepository.save(event);
     }
 
     private Account getAccount(String login) {
         return accountRepository.findByLogin(login)
-                .orElseThrow(() -> new AccountNotFoundException("Счет не найден: " + login));
+                .orElseThrow(() -> new AccountNotFoundException("Счёт не найден: " + login));
     }
 
     private Account getAccountForUpdate(String login) {
         return accountRepository.findByLoginForUpdate(login)
-                .orElseThrow(() -> new AccountNotFoundException("Счет не найден: " + login));
+                .orElseThrow(() -> new AccountNotFoundException("Счёт не найден: " + login));
     }
 
     private void validateAmount(BigDecimal amount) {
@@ -190,7 +210,7 @@ public class AccountService {
 
     private void ensureSufficientFunds(Account account, BigDecimal amount) {
         if (account.getBalance().compareTo(amount) < 0) {
-            throw new InsufficientFundsException("Недостаточно средств на счете");
+            throw new InsufficientFundsException("Недостаточно средств на счёте");
         }
     }
 

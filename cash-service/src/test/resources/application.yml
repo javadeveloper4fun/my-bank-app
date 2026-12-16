@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: cash-service
+  config:
+    import: optional:configserver:http://localhost:8888
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak-cc:
+            provider: keycloak-cc
+            client-id: test
+            client-secret: test
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak-cc:
+            token-uri: http://localhost:9999/token
+
+server:
+  port: 0
+
+eureka:
+  client:
+    enabled: false

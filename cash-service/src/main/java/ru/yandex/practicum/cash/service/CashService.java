@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.cash.client.AccountsClient;
-import ru.yandex.practicum.cash.client.NotificationsClient;
 
 /**
  * Сервис операций с наличными.
@@ -16,21 +15,19 @@ public class CashService {
     private static final String CB = "accountsService";
 
     private final AccountsClient accountsClient;
-    private final NotificationsClient notificationsClient;
 
     /**
      * Создает сервис наличных операций.
      *
-     * @param accountsClient      клиент accounts-service
-     * @param notificationsClient клиент notifications-service
+     * @param accountsClient клиент accounts-service
      */
-    public CashService(AccountsClient accountsClient, NotificationsClient notificationsClient) {
+    public CashService(AccountsClient accountsClient) {
         this.accountsClient = accountsClient;
-        this.notificationsClient = notificationsClient;
     }
 
     /**
-     * Пополняет счет пользователя.
+     * Пополняет счёт пользователя через accounts-service.
+     * Событие {@code DEPOSIT} сохраняется в outbox accounts-service в одной транзакции с изменением баланса.
      *
      * @param login  логин пользователя
      * @param amount сумма
@@ -38,13 +35,12 @@ public class CashService {
      */
     @CircuitBreaker(name = CB, fallbackMethod = "fallbackBalance")
     public BigDecimal deposit(String login, BigDecimal amount) {
-        BigDecimal balance = accountsClient.deposit(login, amount);
-        notificationsClient.notify(login, "DEPOSIT", "Пополнение на сумму " + amount);
-        return balance;
+        return accountsClient.deposit(login, amount);
     }
 
     /**
-     * Снимает средства со счета пользователя.
+     * Снимает средства со счёта через accounts-service.
+     * Событие {@code WITHDRAW} сохраняется в outbox accounts-service в одной транзакции с изменением баланса.
      *
      * @param login  логин пользователя
      * @param amount сумма
@@ -52,23 +48,21 @@ public class CashService {
      */
     @CircuitBreaker(name = CB, fallbackMethod = "fallbackBalance")
     public BigDecimal withdraw(String login, BigDecimal amount) {
-        BigDecimal balance = accountsClient.withdraw(login, amount);
-        notificationsClient.notify(login, "WITHDRAW", "Снятие на сумму " + amount);
-        return balance;
+        return accountsClient.withdraw(login, amount);
     }
 
     /**
-     * Fallback для недоступного accounts-service.
+     * Fallback при ошибке вызова accounts-service.
      *
-     * @param login  логин
+     * @param login  логин пользователя
      * @param amount сумма
      * @param ex     ошибка
-     * @return никогда не возвращает значение
+     * @return не возвращается, всегда выбрасывает исключение
      */
     public BigDecimal fallbackBalance(String login, BigDecimal amount, Throwable ex) {
         if (ex instanceof WebClientResponseException response && response.getStatusCode().is4xxClientError()) {
             throw response;
         }
-        throw new IllegalStateException("Сервис счетов временно недоступен", ex);
+        throw new IllegalStateException("Сервис временно недоступен", ex);
     }
 }

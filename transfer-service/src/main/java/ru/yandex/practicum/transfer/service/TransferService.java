@@ -5,10 +5,9 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.transfer.client.AccountsClient;
-import ru.yandex.practicum.transfer.client.NotificationsClient;
 
 /**
- * Сервис переводов.
+ * Сервис переводов между счетами.
  */
 @Service
 public class TransferService {
@@ -16,25 +15,23 @@ public class TransferService {
     private static final String CB = "accountsService";
 
     private final AccountsClient accountsClient;
-    private final NotificationsClient notificationsClient;
 
     /**
      * Создает сервис переводов.
      *
-     * @param accountsClient      клиент accounts-service
-     * @param notificationsClient клиент notifications-service
+     * @param accountsClient клиент accounts-service
      */
-    public TransferService(AccountsClient accountsClient, NotificationsClient notificationsClient) {
+    public TransferService(AccountsClient accountsClient) {
         this.accountsClient = accountsClient;
-        this.notificationsClient = notificationsClient;
     }
 
     /**
-     * Выполняет перевод между пользователями.
+     * Переводит средства между счетами разных пользователей через accounts-service.
+     * Оба события {@code TRANSFER} сохраняются в outbox accounts-service в одной транзакции с изменением балансов.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
-     * @param amount    сумма
+     * @param amount    сумма перевода
      */
     @CircuitBreaker(name = CB, fallbackMethod = "fallback")
     public void transfer(String fromLogin, String toLogin, BigDecimal amount) {
@@ -42,17 +39,15 @@ public class TransferService {
             throw new IllegalArgumentException("Нельзя переводить средства самому себе");
         }
         accountsClient.transfer(fromLogin, toLogin, amount);
-        notificationsClient.notify(fromLogin, "TRANSFER", "Перевод " + amount + " пользователю " + toLogin);
-        notificationsClient.notify(toLogin, "TRANSFER", "Получен перевод " + amount + " от " + fromLogin);
     }
 
     /**
-     * Fallback для недоступного accounts-service.
+     * Fallback при ошибке доступности accounts-service.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
-     * @param amount    сумма
-     * @param ex        ошибка
+     * @param amount    сумма перевода
+     * @param ex        исключение
      */
     public void fallback(String fromLogin, String toLogin, BigDecimal amount, Throwable ex) {
         if (ex instanceof WebClientResponseException response && response.getStatusCode().is4xxClientError()) {
@@ -61,6 +56,6 @@ public class TransferService {
         if (ex instanceof IllegalArgumentException) {
             throw (IllegalArgumentException) ex;
         }
-        throw new IllegalStateException("Сервис счетов временно недоступен", ex);
+        throw new IllegalStateException("Сервис временно недоступен", ex);
     }
 }

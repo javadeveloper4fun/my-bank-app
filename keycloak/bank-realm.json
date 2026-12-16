@@ -14,8 +14,7 @@
       { "name": "SERVICE", "description": "Generic service role" },
       { "name": "ACCOUNTS_WRITE", "description": "Permission to write to accounts" },
       { "name": "CASH_WRITE", "description": "Permission to perform cash operations" },
-      { "name": "TRANSFER_WRITE", "description": "Permission to perform transfers" },
-      { "name": "NOTIFICATIONS_WRITE", "description": "Permission to write notifications" }
+      { "name": "TRANSFER_WRITE", "description": "Permission to perform transfers" }
     ]
   },
   "clients": [
@@ -27,7 +26,7 @@
       "secret": "front-ui-secret",
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [ "http://localhost:8080/login/oauth2/code/*" ],
       "baseUrl": "http://localhost:8080",
@@ -109,42 +108,42 @@
       "enabled": true,
       "emailVerified": true,
       "serviceAccountClientId": "accounts-service",
-      "realmRoles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE" ]
     },
     {
       "username": "service-account-cash-service",
       "enabled": true,
       "emailVerified": true,
       "serviceAccountClientId": "cash-service",
-      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE" ]
     },
     {
       "username": "service-account-transfer-service",
       "enabled": true,
       "emailVerified": true,
       "serviceAccountClientId": "transfer-service",
-      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+      "realmRoles": [ "SERVICE", "ACCOUNTS_WRITE" ]
     },
     {
       "username": "service-account-notifications-service",
       "enabled": true,
       "emailVerified": true,
       "serviceAccountClientId": "notifications-service",
-      "realmRoles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+      "realmRoles": [ "SERVICE" ]
     }
   ],
   "scopeMappings": [
     {
       "client": "accounts-service",
-      "roles": [ "SERVICE", "NOTIFICATIONS_WRITE" ]
+      "roles": [ "SERVICE" ]
     },
     {
       "client": "cash-service",
-      "roles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+      "roles": [ "SERVICE", "ACCOUNTS_WRITE" ]
     },
     {
       "client": "transfer-service",
-      "roles": [ "SERVICE", "ACCOUNTS_WRITE", "NOTIFICATIONS_WRITE" ]
+      "roles": [ "SERVICE", "ACCOUNTS_WRITE" ]
     }
   ]
 }

@@ -17,7 +17,7 @@
     <packaging>pom</packaging>
 
     <name>my-bank-app</name>
-    <description>Bank microservices application (Sprint 9 - Spring Boot &amp; Spring Cloud)</description>
+    <description>Bank microservices application (Sprint 10 - Spring Boot &amp; Apache Kafka)</description>
 
     <modules>
         <module>discovery-server</module>

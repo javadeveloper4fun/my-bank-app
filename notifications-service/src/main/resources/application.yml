@@ -1,6 +1,9 @@
 spring:
   application:
     name: notifications-service
+  main:
+    web-application-type: none
+    keep-alive: true
   datasource:
     url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=notifications
     username: bank_user
@@ -16,14 +19,26 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   config:
     import: optional:configserver:http://localhost:8888
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:8180/realms/bank-realm
-
-server:
-  port: 8084
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: notifications-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: ru.yandex.practicum.notifications.kafka.NotificationEvent
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: ru.yandex.practicum.notifications.kafka
+    listener:
+      ack-mode: manual_immediate
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
 
 eureka:
   client:
@@ -31,3 +46,7 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     hostname: localhost
+
+app:
+  kafka:
+    notifications-topic: bank.notifications

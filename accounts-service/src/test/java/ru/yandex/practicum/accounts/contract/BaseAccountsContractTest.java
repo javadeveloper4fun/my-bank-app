@@ -1,7 +1,7 @@
 package ru.yandex.practicum.accounts.contract;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import io.restassured.module.mockmvc.specification.MockMvcRequestSpecBuilder;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.yandex.practicum.accounts.domain.Account;
 import ru.yandex.practicum.accounts.repository.AccountRepository;
@@ -33,14 +32,15 @@ public abstract class BaseAccountsContractTest {
     private OutboxRepository outboxRepository;
 
     /**
-     * Готовит тестовые данные и MockMvc для RestAssured.
+     * Готовит тестовые данные и MockMvc с аутентификацией JWT для RestAssured.
      */
     @BeforeEach
     void setUp() {
         RestAssuredMockMvc.mockMvc(mockMvc);
-        RestAssuredMockMvc.authentication(jwt().authorities(
-                new SimpleGrantedAuthority("ROLE_SERVICE"),
-                new SimpleGrantedAuthority("ROLE_ACCOUNTS_WRITE")));
+        RestAssuredMockMvc.requestSpecification = new MockMvcRequestSpecBuilder()
+                .addHeader("Authorization", "Bearer contract-test-token")
+                .build();
+
         outboxRepository.deleteAll();
         accountRepository.deleteAll();
 

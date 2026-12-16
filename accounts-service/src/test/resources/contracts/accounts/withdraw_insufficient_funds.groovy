@@ -21,7 +21,7 @@ Contract.make {
             contentType(applicationJson())
         }
         body(
-                message: "Недостаточно средств на счете"
+                message: "Недостаточно средств на счёте"
         )
     }
 }

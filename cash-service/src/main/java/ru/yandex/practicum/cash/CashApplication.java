@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
 /**
- * Главный класс микросервиса пополнения и снятия средств.
+ * Главный класс микросервиса операций с наличными.
  */
 @SpringBootApplication
 @EnableDiscoveryClient
