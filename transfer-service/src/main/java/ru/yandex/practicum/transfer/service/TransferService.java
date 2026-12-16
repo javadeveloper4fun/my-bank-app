@@ -2,16 +2,9 @@ package ru.yandex.practicum.transfer.service;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.transfer.client.AccountsClient;
-import ru.yandex.practicum.transfer.domain.OutboxEvent;
-import ru.yandex.practicum.transfer.repository.OutboxRepository;
 
 /**
  * Сервис переводов между счетами.
@@ -19,28 +12,22 @@ import ru.yandex.practicum.transfer.repository.OutboxRepository;
 @Service
 public class TransferService {
 
-    private static final Logger LOG = LoggerFactory.getLogger(TransferService.class);
     private static final String CB = "accountsService";
 
     private final AccountsClient accountsClient;
-    private final OutboxRepository outboxRepository;
 
     /**
      * Создает сервис переводов.
      *
-     * @param accountsClient   клиент accounts-service
-     * @param outboxRepository репозиторий событий outbox
+     * @param accountsClient клиент accounts-service
      */
-    public TransferService(AccountsClient accountsClient, OutboxRepository outboxRepository) {
+    public TransferService(AccountsClient accountsClient) {
         this.accountsClient = accountsClient;
-        this.outboxRepository = outboxRepository;
     }
 
     /**
-     * Переводит средства между счетами разных пользователей.
-     * Денежная операция подтверждается независимо от доставки уведомлений:
-     * сбой сохранения в outbox или недоступность Kafka не откатывают перевод
-     * и не возвращают ошибку клиенту.
+     * Переводит средства между счетами разных пользователей через accounts-service.
+     * Оба события {@code TRANSFER} сохраняются в outbox accounts-service в одной транзакции с изменением балансов.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
@@ -52,7 +39,6 @@ public class TransferService {
             throw new IllegalArgumentException("Нельзя переводить средства самому себе");
         }
         accountsClient.transfer(fromLogin, toLogin, amount);
-        trySaveOutboxEvents(fromLogin, toLogin, amount);
     }
 
     /**
@@ -71,32 +57,5 @@ public class TransferService {
             throw (IllegalArgumentException) ex;
         }
         throw new IllegalStateException("Сервис временно недоступен", ex);
-    }
-
-    private void trySaveOutboxEvents(String fromLogin, String toLogin, BigDecimal amount) {
-        try {
-            LocalDateTime now = LocalDateTime.now();
-
-            OutboxEvent eventFrom = new OutboxEvent();
-            eventFrom.setEventId(UUID.randomUUID().toString());
-            eventFrom.setLogin(fromLogin);
-            eventFrom.setEventType("TRANSFER");
-            eventFrom.setMessage("Перевод " + amount + " пользователю " + toLogin);
-            eventFrom.setSent(false);
-            eventFrom.setCreatedAt(now);
-
-            OutboxEvent eventTo = new OutboxEvent();
-            eventTo.setEventId(UUID.randomUUID().toString());
-            eventTo.setLogin(toLogin);
-            eventTo.setEventType("TRANSFER");
-            eventTo.setMessage("Получен перевод " + amount + " от " + fromLogin);
-            eventTo.setSent(false);
-            eventTo.setCreatedAt(now);
-
-            outboxRepository.saveAll(List.of(eventFrom, eventTo));
-        } catch (Exception ex) {
-            LOG.warn("Перевод {} -> {} на сумму {} выполнен, но не удалось сохранить события в outbox: {}",
-                    fromLogin, toLogin, amount, ex.getMessage());
-        }
     }
 }

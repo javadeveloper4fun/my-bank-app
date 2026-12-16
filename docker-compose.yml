@@ -141,14 +141,10 @@ services:
       context: ./cash-service
     container_name: cash-service
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bank_db?currentSchema=cash
-      SPRING_DATASOURCE_USERNAME: bank_user
-      SPRING_DATASOURCE_PASSWORD: bank_password
       SPRING_CONFIG_IMPORT: optional:configserver:http://config-server:8888
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/bank-realm
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: cash-service
     ports:
@@ -162,8 +158,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      postgres:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8082'"]
       interval: 10s
@@ -176,14 +170,10 @@ services:
       context: ./transfer-service
     container_name: transfer-service
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bank_db?currentSchema=transfer
-      SPRING_DATASOURCE_USERNAME: bank_user
-      SPRING_DATASOURCE_PASSWORD: bank_password
       SPRING_CONFIG_IMPORT: optional:configserver:http://config-server:8888
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/bank-realm
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: transfer-service
     ports:
@@ -196,8 +186,6 @@ services:
       accounts-service:
         condition: service_healthy
       kafka:
-        condition: service_healthy
-      postgres:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8083'"]

@@ -19,6 +19,9 @@ public class Notification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "event_id", unique = true, length = 64)
+    private String eventId;
+
     @Column(nullable = false)
     private String login;
 
@@ -38,6 +41,24 @@ public class Notification {
      */
     public Long getId() {
         return id;
+    }
+
+    /**
+     * Возвращает идентификатор события из Kafka.
+     *
+     * @return идентификатор события
+     */
+    public String getEventId() {
+        return eventId;
+    }
+
+    /**
+     * Устанавливает идентификатор события из Kafka.
+     *
+     * @param eventId идентификатор события
+     */
+    public void setEventId(String eventId) {
+        this.eventId = eventId;
     }
 
     /**

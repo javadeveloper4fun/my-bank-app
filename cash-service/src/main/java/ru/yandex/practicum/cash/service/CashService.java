@@ -2,15 +2,9 @@ package ru.yandex.practicum.cash.service;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.cash.client.AccountsClient;
-import ru.yandex.practicum.cash.domain.OutboxEvent;
-import ru.yandex.practicum.cash.repository.OutboxRepository;
 
 /**
  * Сервис операций с наличными.
@@ -18,27 +12,22 @@ import ru.yandex.practicum.cash.repository.OutboxRepository;
 @Service
 public class CashService {
 
-    private static final Logger LOG = LoggerFactory.getLogger(CashService.class);
     private static final String CB = "accountsService";
 
     private final AccountsClient accountsClient;
-    private final OutboxRepository outboxRepository;
 
     /**
      * Создает сервис наличных операций.
      *
-     * @param accountsClient   клиент accounts-service
-     * @param outboxRepository репозиторий событий outbox
+     * @param accountsClient клиент accounts-service
      */
-    public CashService(AccountsClient accountsClient, OutboxRepository outboxRepository) {
+    public CashService(AccountsClient accountsClient) {
         this.accountsClient = accountsClient;
-        this.outboxRepository = outboxRepository;
     }
 
     /**
-     * Пополняет счёт пользователя. Денежная операция подтверждается независимо
-     * от доставки уведомления: сбой сохранения в outbox или недоступность Kafka
-     * не откатывают пополнение баланса и не возвращают ошибку клиенту.
+     * Пополняет счёт пользователя через accounts-service.
+     * Событие {@code DEPOSIT} сохраняется в outbox accounts-service в одной транзакции с изменением баланса.
      *
      * @param login  логин пользователя
      * @param amount сумма
@@ -46,15 +35,12 @@ public class CashService {
      */
     @CircuitBreaker(name = CB, fallbackMethod = "fallbackBalance")
     public BigDecimal deposit(String login, BigDecimal amount) {
-        BigDecimal balance = accountsClient.deposit(login, amount);
-        trySaveOutboxEvent(login, "DEPOSIT", "Пополнение на сумму " + amount);
-        return balance;
+        return accountsClient.deposit(login, amount);
     }
 
     /**
-     * Снимает средства со счёта. Денежная операция подтверждается независимо
-     * от доставки уведомления: сбой сохранения в outbox или недоступность Kafka
-     * не откатывают снятие и не возвращают ошибку клиенту.
+     * Снимает средства со счёта через accounts-service.
+     * Событие {@code WITHDRAW} сохраняется в outbox accounts-service в одной транзакции с изменением баланса.
      *
      * @param login  логин пользователя
      * @param amount сумма
@@ -62,9 +48,7 @@ public class CashService {
      */
     @CircuitBreaker(name = CB, fallbackMethod = "fallbackBalance")
     public BigDecimal withdraw(String login, BigDecimal amount) {
-        BigDecimal balance = accountsClient.withdraw(login, amount);
-        trySaveOutboxEvent(login, "WITHDRAW", "Снятие на сумму " + amount);
-        return balance;
+        return accountsClient.withdraw(login, amount);
     }
 
     /**
@@ -80,21 +64,5 @@ public class CashService {
             throw response;
         }
         throw new IllegalStateException("Сервис временно недоступен", ex);
-    }
-
-    private void trySaveOutboxEvent(String login, String eventType, String message) {
-        try {
-            OutboxEvent event = new OutboxEvent();
-            event.setEventId(UUID.randomUUID().toString());
-            event.setLogin(login);
-            event.setEventType(eventType);
-            event.setMessage(message);
-            event.setSent(false);
-            event.setCreatedAt(LocalDateTime.now());
-            outboxRepository.save(event);
-        } catch (Exception ex) {
-            LOG.warn("Денежная операция выполнена, но не удалось сохранить событие {} в outbox для login={}: {}",
-                    eventType, login, ex.getMessage());
-        }
     }
 }

@@ -72,14 +72,8 @@ public class AccountService {
         account.setBirthDate(request.birthDate());
         accountRepository.save(account);
 
-        OutboxEvent event = new OutboxEvent();
-        event.setEventId(UUID.randomUUID().toString());
-        event.setLogin(login);
-        event.setEventType("PROFILE_UPDATE");
-        event.setMessage("Профиль обновлен для пользователя " + login);
-        event.setSent(false);
-        event.setCreatedAt(LocalDateTime.now());
-        outboxRepository.save(event);
+        saveOutboxEvent(login, "PROFILE_UPDATE", "Профиль обновлен для пользователя " + login,
+                LocalDateTime.now());
 
         return toDto(account);
     }
@@ -99,6 +93,7 @@ public class AccountService {
 
     /**
      * Выполняет пополнение счёта с блокировкой строки аккаунта.
+     * Событие {@code DEPOSIT} сохраняется в outbox в той же транзакции.
      *
      * @param login  логин пользователя
      * @param amount сумма пополнения
@@ -111,11 +106,15 @@ public class AccountService {
         validateAmount(amount);
         Account account = getAccountForUpdate(login);
         account.setBalance(account.getBalance().add(amount));
-        return accountRepository.save(account).getBalance();
+        BigDecimal updatedBalance = accountRepository.save(account).getBalance();
+
+        saveOutboxEvent(login, "DEPOSIT", "Пополнение на сумму " + amount, LocalDateTime.now());
+        return updatedBalance;
     }
 
     /**
      * Выполняет снятие средств со счёта с блокировкой строки аккаунта.
+     * Событие {@code WITHDRAW} сохраняется в outbox в той же транзакции.
      *
      * @param login  логин пользователя
      * @param amount сумма снятия
@@ -130,12 +129,16 @@ public class AccountService {
         Account account = getAccountForUpdate(login);
         ensureSufficientFunds(account, amount);
         account.setBalance(account.getBalance().subtract(amount));
-        return accountRepository.save(account).getBalance();
+        BigDecimal updatedBalance = accountRepository.save(account).getBalance();
+
+        saveOutboxEvent(login, "WITHDRAW", "Снятие на сумму " + amount, LocalDateTime.now());
+        return updatedBalance;
     }
 
     /**
      * Выполняет перевод средств между счетами с блокировкой строк аккаунтов.
      * Счета блокируются в лексикографическом порядке логинов для предотвращения deadlock.
+     * Оба события {@code TRANSFER} сохраняются в outbox в той же транзакции.
      *
      * @param fromLogin логин отправителя
      * @param toLogin   логин получателя
@@ -172,6 +175,21 @@ public class AccountService {
         to.setBalance(to.getBalance().add(amount));
         accountRepository.save(from);
         accountRepository.save(to);
+
+        LocalDateTime now = LocalDateTime.now();
+        saveOutboxEvent(fromLogin, "TRANSFER", "Перевод " + amount + " пользователю " + toLogin, now);
+        saveOutboxEvent(toLogin, "TRANSFER", "Получен перевод " + amount + " от " + fromLogin, now);
+    }
+
+    private void saveOutboxEvent(String login, String eventType, String message, LocalDateTime createdAt) {
+        OutboxEvent event = new OutboxEvent();
+        event.setEventId(UUID.randomUUID().toString());
+        event.setLogin(login);
+        event.setEventType(eventType);
+        event.setMessage(message);
+        event.setSent(false);
+        event.setCreatedAt(createdAt);
+        outboxRepository.save(event);
     }
 
     private Account getAccount(String login) {

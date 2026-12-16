@@ -16,10 +16,10 @@
 Приложение состоит из 5 частей: фронт (Front UI) и 4 микросервиса, которые общаются через Gateway API. Взаимодействие с сервисом Notifications происходит **через Kafka** (без REST).
 
 - **Front UI** — веб-интерфейс с клиентской HTML-страницей, доступной после аутентификации через Keycloak (Authorization Code Flow).
-- **Accounts** — микросервис аккаунтов: хранение профилей, балансов, внутреннее API для пополнения/снятия/перевода. Публикует события в Kafka при изменении профиля (Transactional Outbox → Kafka).
-- **Cash** — пополнение и снятие средств, публикация событий DEPOSIT/WITHDRAW в Kafka.
-- **Transfer** — переводы между счетами, публикация двух событий TRANSFER (отправителю и получателю) в Kafka.
-- **Notifications** — чтение событий уведомлений из топика Kafka и сохранение в БД (at-least-once, подтверждение оффсета после сохранения).
+- **Accounts** — микросервис аккаунтов: хранение профилей и балансов, внутреннее API для пополнения/снятия/перевода. Владелец Transactional Outbox: события PROFILE_UPDATE, DEPOSIT, WITHDRAW и TRANSFER пишутся в outbox в одной транзакции с изменением баланса/профиля и затем публикуются в Kafka.
+- **Cash** — пополнение и снятие средств через внутреннее API Accounts (без собственной БД и Kafka).
+- **Transfer** — переводы между счетами через внутреннее API Accounts (без собственной БД и Kafka).
+- **Notifications** — чтение событий уведомлений из топика Kafka и идемпотентное сохранение в БД по eventId (at-least-once, подтверждение оффсета после сохранения, DLT для сбойных сообщений).
 
 Все сервисы регистрируются в Eureka (Service Discovery), получают конфигурацию из Config Server, проходят аутентификацию через Keycloak (OAuth 2.0). Фронт и микросервисы взаимодействуют через Spring Cloud Gateway с пробросом пользовательского JWT-токена (Token Relay).
 
@@ -29,12 +29,13 @@
 
 | Продюсер | Событие | Топик | Семантика |
 |----------|---------|-------|-----------|
-| Accounts | PROFILE_UPDATE | `bank.notifications` | at-least-once |
-| Cash | DEPOSIT / WITHDRAW | `bank.notifications` | at-least-once |
-| Transfer | TRANSFER (отправитель + получатель) | `bank.notifications` | at-least-once |
+| Accounts | PROFILE_UPDATE / DEPOSIT / WITHDRAW / TRANSFER | `bank.notifications` | at-least-once |
+
+События DEPOSIT, WITHDRAW и TRANSFER создаются в accounts-service при выполнении внутренних операций, инициированных cash-service и transfer-service.
 
 - Допускается unordered delivery (порядок не гарантируется).
 - При рестарте Notifications читает с последнего прочитанного оффсета (enable-auto-commit=false, подтверждение вручную после сохранения в БД).
+- Повторная доставка события с тем же eventId не создает дубликат уведомления (идемпотентное сохранение по уникальному event_id).
 - При остановке/перезапуске Kafka содержимое топиков не удаляется (volume `kafka_data`).
 
 ## Сервисы и порты
@@ -46,18 +47,18 @@
 | gateway-service | 8090 | API Gateway, маршрутизация, JWT Resource Server, Token Relay |
 | front-ui | 8080 | Веб-интерфейс, OAuth2 Authorization Code login |
 | accounts-service | 8081 | Профили, счета, балансы, Transactional Outbox → Kafka |
-| cash-service | 8082 | Пополнение/снятие, события DEPOSIT/WITHDRAW в Kafka |
-| transfer-service | 8083 | Переводы между счетами, события TRANSFER в Kafka |
-| notifications-service | — | Чтение событий из топика Kafka, сохранение в БД (non-web) |
+| cash-service | 8082 | Пополнение/снятие через accounts-service |
+| transfer-service | 8083 | Переводы между счетами через accounts-service |
+| notifications-service | — | Чтение событий, идемпотентное сохранение, DLT (non-web) |
 | kafka | 9092 | Apache Kafka broker (KRaft), топик `bank.notifications` |
-| postgres | 5434 | PostgreSQL 16, схемы `accounts`, `cash`, `transfer`, `notifications` |
+| postgres | 5434 | PostgreSQL 16, схемы `accounts`, `notifications` |
 | keycloak | 8180 | Сервер авторизации OAuth 2.0, realm `bank-realm` |
 
 ## Топики Kafka
 
 | Топик | Назначение | Продюсеры | Consumer |
 |-------|------------|-----------|----------|
-| `bank.notifications` | События уведомлений (3 партиции) | accounts-service, cash-service, transfer-service | notifications-service |
+| `bank.notifications` | События уведомлений (3 партиции) | accounts-service | notifications-service |
 | `bank.notifications.DLT` | Dead Letter Topic для сбойных сообщений (1 партиция) | notifications-service (DeadLetterPublishingRecoverer) | — (ручной разбор / мониторинг) |
 
 ## Реализованные паттерны
@@ -67,10 +68,10 @@
 - API Gateway + JWT Token Relay
 - OAuth2: Authorization Code (фронт) и Client Credentials (межсервисное взаимодействие)
 - JWT Resource Server во всех микросервисах (кроме Notifications — взаимодействие только через Kafka)
-- Database per Service (схемы `accounts`, `cash`, `transfer`, `notifications` в одной PostgreSQL)
+- Database per Service (схемы `accounts` и `notifications` в одной PostgreSQL)
 - Circuit Breaker (Resilience4j) для межсервисных вызовов
-- Transactional Outbox (Accounts → Kafka)
-- Spring Kafka (продюсеры, консьюмер, at-least-once, ручное подтверждение оффсета)
+- Transactional Outbox (Accounts → Kafka): события создаются в одной транзакции с изменением баланса
+- Spring Kafka (продюсер, консьюмер, at-least-once, ручное подтверждение оффсета, идемпотентность по eventId, DLT)
 - Spring Cloud Contract (контрактные тесты)
 - Docker + Docker Compose (один сервис на контейнер, отдельный сервис Kafka с volume)
 

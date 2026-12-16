@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-event-id-to-notification
+      author: bank
+      changes:
+        - addColumn:
+            tableName: notification
+            columns:
+              - column:
+                  name: event_id
+                  type: VARCHAR(64)
+        - createIndex:
+            indexName: idx_notification_event_id_unique
+            tableName: notification
+            unique: true
+            columns:
+              - column:
+                  name: event_id

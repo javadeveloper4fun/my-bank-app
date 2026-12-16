@@ -35,6 +35,7 @@ public class NotificationEventListener {
     @KafkaListener(topics = "${app.kafka.notifications-topic:bank.notifications}")
     public void onNotification(NotificationEvent event, Acknowledgment ack) {
         NotificationRequest request = new NotificationRequest(
+                event.eventId(),
                 event.login(),
                 event.eventType(),
                 event.message()

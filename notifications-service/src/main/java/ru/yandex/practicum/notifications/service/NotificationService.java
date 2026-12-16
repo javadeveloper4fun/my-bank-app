@@ -1,17 +1,21 @@
 package ru.yandex.practicum.notifications.service;
 
 import java.time.LocalDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.notifications.domain.Notification;
 import ru.yandex.practicum.notifications.dto.NotificationRequest;
 import ru.yandex.practicum.notifications.repository.NotificationRepository;
 
 /**
- * Сервис сохранения уведомлений.
+ * Сервис идемпотентного сохранения уведомлений.
  */
 @Service
 public class NotificationService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(NotificationService.class);
 
     private final NotificationRepository notificationRepository;
 
@@ -25,17 +29,30 @@ public class NotificationService {
     }
 
     /**
-     * Сохраняет уведомление.
+     * Идемпотентно сохраняет уведомление по {@code eventId}.
+     * Повторная доставка события с тем же {@code eventId} игнорируется.
      *
      * @param request запрос уведомления
      */
-    @Transactional
     public void save(NotificationRequest request) {
-        Notification notification = new Notification();
-        notification.setLogin(request.login());
-        notification.setEventType(request.eventType());
-        notification.setMessage(request.message());
-        notification.setCreatedAt(LocalDateTime.now());
-        notificationRepository.save(notification);
+        if (request.eventId() != null && notificationRepository.existsByEventId(request.eventId())) {
+            LOG.info("Дубликат события eventId={} пропущен", request.eventId());
+            return;
+        }
+        try {
+            Notification notification = new Notification();
+            notification.setEventId(request.eventId());
+            notification.setLogin(request.login());
+            notification.setEventType(request.eventType());
+            notification.setMessage(request.message());
+            notification.setCreatedAt(LocalDateTime.now());
+            notificationRepository.saveAndFlush(notification);
+        } catch (DataIntegrityViolationException ex) {
+            if (request.eventId() != null && notificationRepository.existsByEventId(request.eventId())) {
+                LOG.info("Конкурентный дубликат события eventId={} пропущен", request.eventId());
+                return;
+            }
+            throw ex;
+        }
     }
 }
