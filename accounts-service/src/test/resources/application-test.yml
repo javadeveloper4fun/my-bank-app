@@ -34,3 +34,9 @@ app:
   outbox:
     scheduler:
       enabled: false
+
+management:
+  zipkin:
+    tracing:
+      export:
+        enabled: false

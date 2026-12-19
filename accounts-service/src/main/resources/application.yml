@@ -1,6 +1,8 @@
 spring:
   application:
     name: accounts-service
+  reactor:
+    context-propagation: auto
   datasource:
     url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=accounts
     username: bank_user
@@ -41,3 +43,26 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     hostname: localhost
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  zipkin:
+    tracing:
+      endpoint: ${MANAGEMENT_ZIPKIN_TRACING_ENDPOINT:http://localhost:9411/api/v2/spans}
+  tracing:
+    propagation:
+      type: w3c
+    sampling:
+      probability: 1.0
+
+logstash:
+  host: ${LOGSTASH_HOST:localhost:5000}
