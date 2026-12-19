@@ -1,23 +1,23 @@
-# ����஥�� Grafana - ���㠫����� ���ਪ
+# Подпроект Grafana — визуализация метрик
 
-�����祭��: ��⮬���᪮� ������祭�� ���筨�� ������ Prometheus � ����㧪� ��衮म� HTTP, JVM � ������-���ਪ �ਫ������ <����> (Sprint 11).
+Назначение: автоматическое подключение источника данных Prometheus и загрузка дашбордов HTTP, JVM и бизнес-метрик приложения «Банк» (Sprint 11).
 
-## ���⠢
+## Состав
 
-- `provisioning/datasources/prometheus.yml` - ��⮬���᪠� ॣ������ Prometheus (`http://prometheus:9090`, `uid: prometheus`).
-- `provisioning/dashboards/dashboards.yml` - �஢����� ��⮧���㧪� JSON-��衮म� �� `/var/lib/grafana/dashboards`.
-- `dashboards/` - JSON-���ᠭ�� ��衮म� (`http-jvm-observability.json`, `bank-business-metrics.json`).
+- `provisioning/datasources/prometheus.yml` — автоматическая регистрация Prometheus (`http://prometheus:9090`, `uid: prometheus`).
+- `provisioning/dashboards/dashboards.yml` — провайдер автозагрузки JSON-дашбордов из `/var/lib/grafana/dashboards`.
+- `dashboards/` — JSON-описания дашбордов (`http-jvm-observability.json`, `bank-business-metrics.json`).
 
-## ��� �ਬ������
+## Как применяется
 
-�஢������� ������砥��� �� ���� ���⥩��� Grafana (docker-compose) ����஢�����
-`./grafana/provisioning:/etc/grafana/provisioning:ro` � `./grafana/dashboards:/var/lib/grafana/dashboards:ro`.
-��衮�� ��뫠���� �� ���筨� ������ �� `uid: prometheus`.
+Провижининг подключается при старте контейнера Grafana (docker-compose) монтированием
+`./grafana/provisioning:/etc/grafana/provisioning:ro` и `./grafana/dashboards:/var/lib/grafana/dashboards:ro`.
+Дашборды ссылаются на источник данных по `uid: prometheus`.
 
-## ����� � �����
+## Порты и доступ
 
-| ��ࢨ� | ���� ���⥩��� | ���� ��� | ����� / ��஫� �� 㬮�砭�� |
+| Сервис | Порт контейнера | Порт хоста | Логин / Пароль по умолчанию |
 |--------|-----------------|------------|-----------------------------|
 | Grafana UI | 3000 | 3000 | `admin` / `admin` |
 
-��᫥ ����᪠ `docker-compose` ����䥩� ����㯥� �� ����� `http://localhost:3000`.
+После запуска `docker-compose` интерфейс доступен по адресу `http://localhost:3000`.
