@@ -17,7 +17,7 @@
     <packaging>pom</packaging>
 
     <name>my-bank-app</name>
-    <description>Bank microservices application (Sprint 10 - Spring Boot &amp; Apache Kafka)</description>
+    <description>Bank microservices application (Sprint 11 - Observability: Zipkin, Prometheus, Grafana &amp; ELK)</description>
 
     <modules>
         <module>discovery-server</module>
@@ -45,6 +45,16 @@
                 <version>${spring-cloud.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>net.logstash.logback</groupId>
+                <artifactId>logstash-logback-encoder</artifactId>
+                <version>8.0</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ttddyy.observation</groupId>
+                <artifactId>datasource-micrometer-spring-boot</artifactId>
+                <version>1.1.1</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
