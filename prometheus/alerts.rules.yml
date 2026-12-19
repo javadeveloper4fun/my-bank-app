@@ -1,0 +1,47 @@
+groups:
+  - name: bank-observability-alerts
+    rules:
+      - alert: HighHttp5xxErrorRate
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[1m])) by (application) > 0.1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Высокий уровень 5xx ошибок в {{ $labels.application }}"
+          description: "Скорость 5xx ответов превышает 0.1 req/s в течение 1 минуты."
+
+      - alert: HighHttpLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[2m])) by (le, application)) > 1.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая задержка p95 в {{ $labels.application }}"
+          description: "95-й персентиль времени ответа превышает 1.5 секунды."
+
+      - alert: HighFailedWithdrawals
+        expr: sum(increase(bank_cash_withdraw_failed_total[5m])) by (login) >= 3
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Неуспешные попытки снятия средств (login={{ $labels.login }})"
+          description: "За последние 5 минут зафиксировано 3 или более неуспешных попыток снятия."
+
+      - alert: HighFailedTransfers
+        expr: sum(increase(bank_transfer_failed_total[5m])) by (from_login, to_login) >= 3
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Неуспешные переводы от {{ $labels.from_login }} к {{ $labels.to_login }}"
+          description: "За последние 5 минут зафиксировано 3 или более неуспешных переводов."
+
+      - alert: NotificationDeliveryFailure
+        expr: sum(increase(bank_notification_failed_total[5m])) by (login) >= 1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сбой отправки/доставки уведомления для {{ $labels.login }}"
+          description: "Обнаружена невозможность отправки или обработки уведомления."
