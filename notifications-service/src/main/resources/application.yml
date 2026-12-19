@@ -31,6 +31,9 @@ spring:
         spring.json.trusted.packages: ru.yandex.practicum.notifications.kafka
     listener:
       ack-mode: manual_immediate
+      observation-enabled: true
+    template:
+      observation-enabled: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
