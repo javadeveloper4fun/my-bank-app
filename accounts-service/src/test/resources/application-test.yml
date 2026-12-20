@@ -36,6 +36,16 @@ app:
       enabled: false
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
   zipkin:
     tracing:
       export:

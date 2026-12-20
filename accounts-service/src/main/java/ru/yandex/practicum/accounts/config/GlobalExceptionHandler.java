@@ -10,6 +10,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import ru.yandex.practicum.accounts.dto.ErrorDto;
 import ru.yandex.practicum.accounts.exception.AccountNotFoundException;
 import ru.yandex.practicum.accounts.exception.InsufficientFundsException;
@@ -72,6 +73,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorDto> handleAccessDenied(AccessDeniedException ex) {
         LOG.warn("Доступ запрещён: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorDto("Доступ запрещён"));
+    }
+
+    /**
+     * Ресурс не найден.
+     *
+     * @param ex исключение отсутствия ресурса
+     * @return ответ 404
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorDto> handleResourceNotFound(NoResourceFoundException ex) {
+        LOG.warn("Ресурс не найден: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorDto("Ресурс не найден"));
     }
 
     /**
