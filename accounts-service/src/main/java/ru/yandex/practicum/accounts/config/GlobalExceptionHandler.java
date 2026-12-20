@@ -1,8 +1,11 @@
 package ru.yandex.practicum.accounts.config;
 
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,6 +20,8 @@ import ru.yandex.practicum.accounts.exception.InsufficientFundsException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     /**
      * Ошибка валидации тела запроса.
      *
@@ -28,7 +33,9 @@ public class GlobalExceptionHandler {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("; "));
-        return ResponseEntity.badRequest().body(new ErrorDto(message.isBlank() ? "Некорректный запрос" : message));
+        String result = message.isBlank() ? "Некорректный запрос" : message;
+        LOG.warn("Ошибка валидации запроса: {}", result);
+        return ResponseEntity.badRequest().body(new ErrorDto(result));
     }
 
     /**
@@ -39,17 +46,44 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({IllegalArgumentException.class, InsufficientFundsException.class})
     public ResponseEntity<ErrorDto> handleBadRequest(RuntimeException ex) {
+        LOG.warn("Отклонён запрос: {}", ex.getMessage());
         return ResponseEntity.badRequest().body(new ErrorDto(ex.getMessage()));
     }
 
     /**
-     * Счет не найден.
+     * Счёт не найден.
      *
      * @param ex исключение с сообщением
      * @return ответ 404 с сообщением об ошибке
      */
     @ExceptionHandler(AccountNotFoundException.class)
     public ResponseEntity<ErrorDto> handleNotFound(AccountNotFoundException ex) {
+        LOG.warn("Счёт не найден: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorDto(ex.getMessage()));
+    }
+
+    /**
+     * Ошибка доступа.
+     *
+     * @param ex исключение доступа
+     * @return ответ 403
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorDto> handleAccessDenied(AccessDeniedException ex) {
+        LOG.warn("Доступ запрещён: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorDto("Доступ запрещён"));
+    }
+
+    /**
+     * Непредвиденная ошибка сервера.
+     *
+     * @param ex исключение
+     * @return ответ 500 с безопасным сообщением
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorDto> handleUnexpected(Exception ex) {
+        LOG.error("Внутренняя ошибка сервера", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorDto("Внутренняя ошибка сервера"));
     }
 }
