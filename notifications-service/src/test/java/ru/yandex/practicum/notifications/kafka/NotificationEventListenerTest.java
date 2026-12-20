@@ -1,5 +1,6 @@
 package ru.yandex.practicum.notifications.kafka;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +28,8 @@ import ru.yandex.practicum.notifications.repository.NotificationRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Интеграционный тест консьюмера notifications-service:
- * сохранение, идемпотентность по eventId и отправка сбойного сообщения в DLT.
+ * Интеграционный тест потребителя notifications-service:
+ * сохранение, идемпотентность по eventId и отправка сбойных сообщений в DLT.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("test")
@@ -51,8 +52,11 @@ class NotificationEventListenerTest {
     @Autowired
     private EmbeddedKafkaBroker embeddedKafka;
 
+    @Autowired
+    private MeterRegistry meterRegistry;
+
     /**
-     * Очищает сохраненные уведомления перед каждым тестом.
+     * Очищает сохранённые уведомления перед каждым тестом.
      */
     @BeforeEach
     void setUp() {
@@ -91,7 +95,7 @@ class NotificationEventListenerTest {
     }
 
     /**
-     * Проверяет идемпотентность: повторное событие с тем же eventId не создает дубликат.
+     * Проверяет идемпотентность: повторное событие с тем же eventId не создаёт дубликата.
      *
      * @throws Exception при ошибке отправки в тестовый брокер
      */
@@ -120,7 +124,7 @@ class NotificationEventListenerTest {
     }
 
     /**
-     * Проверяет, что сбойное сообщение из партиции 2 основного топика попадает в bank.notifications.DLT.
+     * Проверяет, что сбойное сообщение по логике 2 основных попыток попадает в bank.notifications.DLT.
      *
      * @throws Exception при ошибке отправки в тестовый брокер
      */
@@ -132,6 +136,8 @@ class NotificationEventListenerTest {
                 "Событие без логина",
                 "accounts-service", null
         );
+
+        double unknownFailedBefore = meterRegistry.counter("bank.notification.failed", "login", "unknown").count();
 
         kafkaTemplate.send("bank.notifications", 2, "bad", invalidEvent).get();
 
@@ -158,5 +164,7 @@ class NotificationEventListenerTest {
         assertThat(dltRecord).isNotNull();
         assertThat(dltRecord.value()).contains(eventId);
         assertThat(notificationRepository.count()).isZero();
+        assertThat(meterRegistry.counter("bank.notification.failed", "login", "unknown").count())
+                .isEqualTo(unknownFailedBefore + 1.0);
     }
 }

@@ -2,6 +2,7 @@ package ru.yandex.practicum.accounts.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -38,15 +39,15 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 
 /**
- * Сценарий ревью с реальным изменением балансов в БД и Transactional Outbox accounts-service:
+ * Сквозной тест с реальным изменением балансов в БД и Transactional Outbox accounts-service:
  * перевод 300 от ivan (1000) к petr (500) со сбоем публикации уведомления для petr.
  *
- * <p>Предсказание:
+ * <p>Проверяет:
  * <ul>
- *     <li>Перевод завершается успешно без исключений.</li>
- *     <li>Баланс ivan становится 700.00, баланс petr — 800.00 (однократно).</li>
- *     <li>Первое уведомление (ivan) уходит в Kafka, второе (petr) остается в outbox_event со sent=false.</li>
- *     <li>После восстановления Kafka оба уведомления доходят, балансы остаются 700.00 и 800.00.</li>
+ *     <li>Перевод завершается успешно без исключения.</li>
+ *     <li>Баланс ivan становится 700.00, баланс petr - 800.00 (идемпотентно).</li>
+ *     <li>Первое уведомление (ivan) уходит в Kafka, второе (petr) остаётся в outbox_event с sent=false.</li>
+ *     <li>После восстановления Kafka оба уведомления уходят, балансы остаются 700.00 и 800.00.</li>
  * </ul>
  */
 @SpringBootTest
@@ -67,6 +68,9 @@ class TransferNotificationFailureRecoveryTest {
     @Autowired
     private OutboxScheduler outboxScheduler;
 
+    @Autowired
+    private MeterRegistry meterRegistry;
+
     @MockitoSpyBean
     private NotificationEventProducer notificationEventProducer;
 
@@ -85,14 +89,14 @@ class TransferNotificationFailureRecoveryTest {
 
         Account ivan = new Account();
         ivan.setLogin("ivan");
-        ivan.setName("Иванов Иван");
+        ivan.setName("Иван Иванов");
         ivan.setBirthDate(LocalDate.of(2000, 1, 1));
         ivan.setBalance(new BigDecimal("1000.00"));
         accountRepository.save(ivan);
 
         Account petr = new Account();
         petr.setLogin("petr");
-        petr.setName("Петров Петр");
+        petr.setName("Пётр Петров");
         petr.setBirthDate(LocalDate.of(1995, 5, 5));
         petr.setBalance(new BigDecimal("500.00"));
         accountRepository.save(petr);
@@ -102,7 +106,7 @@ class TransferNotificationFailureRecoveryTest {
      * Проверяет перевод 300 от ivan к petr, падение второго уведомления
      * и доставку обоих уведомлений после восстановления Kafka.
      *
-     * @throws Exception при ошибке чтения из тестового брокера
+     * @throws Exception при ошибке чтения из тестовой Kafka
      */
     @Test
     void transferUpdatesBalancesOnceAndDeliversBothNotificationsAfterRecovery() throws Exception {
@@ -122,7 +126,15 @@ class TransferNotificationFailureRecoveryTest {
         assertThat(accountRepository.findByLogin("petr").orElseThrow().getBalance())
                 .isEqualByComparingTo("800.00");
 
+        double petrFailedBefore = meterRegistry.counter("bank.notification.failed", "login", "petr").count();
+        double ivanFailedBefore = meterRegistry.counter("bank.notification.failed", "login", "ivan").count();
+
         outboxScheduler.sendOutboxEvents();
+
+        assertThat(meterRegistry.counter("bank.notification.failed", "login", "petr").count())
+                .isEqualTo(petrFailedBefore + 1.0);
+        assertThat(meterRegistry.counter("bank.notification.failed", "login", "ivan").count())
+                .isEqualTo(ivanFailedBefore);
 
         List<OutboxEvent> unsent = outboxRepository.findBySentFalseOrderByIdAsc();
         assertThat(unsent).hasSize(1);
