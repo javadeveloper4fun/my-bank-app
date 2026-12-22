@@ -73,18 +73,17 @@
 - `prometheus/` — конфигурация scrape (`prometheus/prometheus.yml`) и правила алертов (`prometheus/alerts.rules.yml`).
 - `grafana/` — provisioning datasource/дашбордов и JSON-дашборды (`grafana/dashboards/http-jvm-observability.json`, `grafana/dashboards/bank-business-metrics.json`).
 - `elk/` — конфигурация Elasticsearch/Logstash/Kibana (`elk/logstash/pipeline/logstash.conf` маскирует секреты/токены).
-
-Настроенные бизнес-метрики (Micrometer/Prometheus):
-- `bank_cash_withdraw_failed_total` — неуспешные снятия (cash-service).
-- `bank_transfer_failed_total` — неуспешные переводы (transfer-service).
-- `bank_notification_failed_total` — сбои доставки/обработки уведомлений (accounts-service/notifications-service).
+Реализованные бизнес-метрики (Micrometer/Prometheus, без меток login для низкой кардинальности):
+- `bank_cash_withdraw_failed_total` - неуспешные снятия (cash-service).
+- `bank_transfer_failed_total` - неуспешные переводы (transfer-service).
+- `bank_notification_failed_total` - сбои публикации/обработки уведомлений (accounts-service/notifications-service).
 
 Правила алертов Prometheus (5):
-- `HighHttp5xxErrorRate` — высокий процент HTTP 5xx.
-- `HighHttpLatencyP95` — высокий p95 latency.
-- `HighFailedWithdrawals` — рост неуспешных снятий.
-- `HighFailedTransfers` — рост неуспешных переводов.
-- `NotificationDeliveryFailure` — сбои доставки уведомлений.
+- `HighHttp5xxErrorRate` - высокая частота HTTP 5xx.
+- `HighHttpLatencyP95` - высокая p95 latency.
+- `HighFailedWithdrawals` - 3+ неуспешных снятия за 5 минут.
+- `HighFailedTransfers` - 3+ неуспешных перевода за 5 минут.
+- `NotificationDeliveryFailure` - 1+ сбой публикации/обработки уведомлений за 5 минут.
 
 ## Архитектурные решения
 
@@ -169,9 +168,12 @@ docker compose down -v
 3. Скопируйте `traceId` для проверки в Kibana.
 
 ### Prometheus (http://localhost:9090)
-1. Откройте `/targets` и убедитесь, что все 7 таргетов сервисов в статусе `UP`.
-2. Откройте `/alerts` и убедитесь, что 5 правил загружены.
-3. Выполните попытку снятия суммы больше баланса 3 раза, затем убедитесь, что `bank_cash_withdraw_failed_total{login="ivan"}` вырос и алерт `HighFailedWithdrawals` перешёл в `PENDING`/`FIRING`.
+1. Открыть /targets и убедиться, что все 7 таргетов сервисов в статусе UP.
+2. Открыть /alerts и убедиться, что 5 правил загружены.
+3. Для проверки HighFailedWithdrawals:
+   - выполнить 1 неуспешное снятие (сумма больше баланса) и дождаться появления серии ank_cash_withdraw_failed_total на /actuator/prometheus cash-service и в Prometheus (после scrape);
+   - выполнить ещё 3 неуспешных снятия в пределах 5 минут;
+   - убедиться, что increase(bank_cash_withdraw_failed_total[5m]) >= 3 и правило HighFailedWithdrawals перешло в PENDING/FIRING.
 
 ### Grafana (http://localhost:3000, admin / admin)
 1. Откройте **Dashboards -> My Bank App**.

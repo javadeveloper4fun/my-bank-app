@@ -62,9 +62,7 @@ public class TransferService {
      * @param ex        исключение
      */
     public void fallback(String fromLogin, String toLogin, BigDecimal amount, Throwable ex) {
-        meterRegistry.counter(METRIC_TRANSFER_FAILED,
-                "from_login", safeLogin(fromLogin),
-                "to_login", safeLogin(toLogin)).increment();
+        meterRegistry.counter(METRIC_TRANSFER_FAILED).increment();
         if (ex instanceof WebClientResponseException response && response.getStatusCode().is4xxClientError()) {
             LOG.warn("Отказ при переводе: fromLogin={}, toLogin={}, amount={}, status={}",
                     fromLogin, toLogin, amount, response.getStatusCode());
@@ -76,9 +74,5 @@ public class TransferService {
         LOG.error("Ошибка сервиса счетов при переводе: fromLogin={}, toLogin={}, amount={}",
                 fromLogin, toLogin, amount, ex);
         throw new IllegalStateException("Сервис временно недоступен", ex);
-    }
-
-    private String safeLogin(String login) {
-        return login != null ? login : "unknown";
     }
 }

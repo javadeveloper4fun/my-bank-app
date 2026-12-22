@@ -126,15 +126,12 @@ class TransferNotificationFailureRecoveryTest {
         assertThat(accountRepository.findByLogin("petr").orElseThrow().getBalance())
                 .isEqualByComparingTo("800.00");
 
-        double petrFailedBefore = meterRegistry.counter("bank.notification.failed", "login", "petr").count();
-        double ivanFailedBefore = meterRegistry.counter("bank.notification.failed", "login", "ivan").count();
+        double failedBefore = meterRegistry.counter("bank.notification.failed").count();
 
         outboxScheduler.sendOutboxEvents();
 
-        assertThat(meterRegistry.counter("bank.notification.failed", "login", "petr").count())
-                .isEqualTo(petrFailedBefore + 1.0);
-        assertThat(meterRegistry.counter("bank.notification.failed", "login", "ivan").count())
-                .isEqualTo(ivanFailedBefore);
+        assertThat(meterRegistry.counter("bank.notification.failed").count())
+                .isEqualTo(failedBefore + 1.0);
 
         List<OutboxEvent> unsent = outboxRepository.findBySentFalseOrderByIdAsc();
         assertThat(unsent).hasSize(1);

@@ -137,7 +137,7 @@ class NotificationEventListenerTest {
                 "accounts-service", null
         );
 
-        double unknownFailedBefore = meterRegistry.counter("bank.notification.failed", "login", "unknown").count();
+        double failedBefore = meterRegistry.counter("bank.notification.failed").count();
 
         kafkaTemplate.send("bank.notifications", 2, "bad", invalidEvent).get();
 
@@ -164,7 +164,7 @@ class NotificationEventListenerTest {
         assertThat(dltRecord).isNotNull();
         assertThat(dltRecord.value()).contains(eventId);
         assertThat(notificationRepository.count()).isZero();
-        assertThat(meterRegistry.counter("bank.notification.failed", "login", "unknown").count())
-                .isEqualTo(unknownFailedBefore + 1.0);
+        assertThat(meterRegistry.counter("bank.notification.failed").count())
+                .isEqualTo(failedBefore + 1.0);
     }
 }

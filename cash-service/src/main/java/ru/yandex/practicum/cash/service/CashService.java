@@ -92,7 +92,7 @@ public class CashService {
      * @return не возвращается, всегда выбрасывает исключение
      */
     public BigDecimal fallbackWithdraw(String login, BigDecimal amount, Throwable ex) {
-        meterRegistry.counter(METRIC_WITHDRAW_FAILED, "login", login != null ? login : "unknown").increment();
+        meterRegistry.counter(METRIC_WITHDRAW_FAILED).increment();
         if (ex instanceof WebClientResponseException response && response.getStatusCode().is4xxClientError()) {
             LOG.warn("Отказ при снятии средств: login={}, amount={}, status={}",
                     login, amount, response.getStatusCode());

@@ -68,7 +68,7 @@ public class OutboxScheduler {
                         event.getId(), event.getEventId(), event.getLogin());
             } catch (Exception ex) {
                 String login = event.getLogin() != null ? event.getLogin() : "unknown";
-                meterRegistry.counter(METRIC_NOTIFICATION_FAILED, "login", login).increment();
+                meterRegistry.counter(METRIC_NOTIFICATION_FAILED).increment();
                 LOG.error("Не удалось отправить событие outbox id={}, eventId={}, login={}: {}",
                         event.getId(), event.getEventId(), login, ex.getMessage(), ex);
             }

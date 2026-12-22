@@ -38,7 +38,7 @@ public class KafkaErrorHandlerConfig {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
                 (ConsumerRecord<?, ?> record, Exception ex) -> {
                     String login = extractLogin(record);
-                    meterRegistry.counter(METRIC_NOTIFICATION_FAILED, "login", login).increment();
+                    meterRegistry.counter(METRIC_NOTIFICATION_FAILED).increment();
                     LOG.error("Ошибка обработки сообщения из топика {} для login={}. Отправка в DLT. Причина: {}",
                             record.topic(), login, ex.getMessage(), ex);
                     return new TopicPartition(record.topic() + ".DLT", -1);

@@ -1,55 +1,101 @@
 {
   "uid": "bank-business",
-  "title": "My Bank App — Business Metrics",
-  "tags": ["bank", "business", "alerts"],
+  "title": "My Bank App - Business Metrics",
+  "tags": [
+    "bank",
+    "business",
+    "alerts"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "10s",
-  "time": { "from": "now-15m", "to": "now" },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Неуспешные снятия средств (за 5m по login)",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [] },
+      "title": "Неуспешные попытки снятия (за 5m)",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(bank_cash_withdraw_failed_total[5m])) by (login)",
-          "legendFormat": "login={{login}}"
+          "expr": "sum(increase(bank_cash_withdraw_failed_total[5m]))",
+          "legendFormat": "failed withdrawals"
         }
       ]
     },
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Неуспешные переводы (за 5m по from_login -> to_login)",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [] },
+      "title": "Неуспешные переводы (за 5m)",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(bank_transfer_failed_total[5m])) by (from_login, to_login)",
-          "legendFormat": "{{from_login}} -> {{to_login}}"
+          "expr": "sum(increase(bank_transfer_failed_total[5m]))",
+          "legendFormat": "failed transfers"
         }
       ]
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Сбои отправки/доставки уведомлений (за 5m по login)",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [] },
+      "title": "Сбои отправки/доставки уведомлений (за 5m)",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(bank_notification_failed_total[5m])) by (login)",
-          "legendFormat": "login={{login}}"
+          "expr": "sum(increase(bank_notification_failed_total[5m]))",
+          "legendFormat": "notification failures"
         }
       ]
     }
