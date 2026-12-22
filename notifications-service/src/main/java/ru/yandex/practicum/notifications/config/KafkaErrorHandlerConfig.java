@@ -1,5 +1,6 @@
 package ru.yandex.practicum.notifications.config;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
@@ -11,35 +12,50 @@ import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.FixedBackOff;
+import ru.yandex.practicum.notifications.kafka.NotificationEvent;
 
 /**
  * Конфигурация обработчика ошибок Kafka для реализации семантики at-least-once.
- * При исчерпании попыток обработки сообщение отправляется в Dead Letter Topic (DLT),
- * а не теряется.
+ * По истечении попыток обработки сообщения отправляются в Dead Letter Topic (DLT),
+ * а не теряются.
  */
 @Configuration
 public class KafkaErrorHandlerConfig {
 
     private static final Logger LOG = LoggerFactory.getLogger(KafkaErrorHandlerConfig.class);
+    private static final String METRIC_NOTIFICATION_FAILED = "bank.notification.failed";
 
     /**
      * Создаёт обработчик ошибок с механизмом Dead Letter Queue.
      *
      * @param kafkaTemplate шаблон для отправки сообщений в DLT
+     * @param meterRegistry реестр метрик Micrometer
      * @return настроенный обработчик ошибок
      */
     @Bean
-    public CommonErrorHandler errorHandler(KafkaTemplate<String, Object> kafkaTemplate) {
+    public CommonErrorHandler errorHandler(KafkaTemplate<String, Object> kafkaTemplate,
+                                           MeterRegistry meterRegistry) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
                 (ConsumerRecord<?, ?> record, Exception ex) -> {
-                    LOG.error("Ошибка обработки сообщения из топика {}. Отправка в DLT. Причина: {}",
-                            record.topic(), ex.getMessage());
+                    String login = extractLogin(record);
+                    meterRegistry.counter(METRIC_NOTIFICATION_FAILED).increment();
+                    LOG.error("Ошибка обработки сообщения из топика {} для login={}. Отправка в DLT. Причина: {}",
+                            record.topic(), login, ex.getMessage(), ex);
                     return new TopicPartition(record.topic() + ".DLT", -1);
                 });
 
-        // 1 начальная попытка + 2 ретрая (всего 3) с интервалом 1 секунда
+        // 1 начальная попытка + 2 повтора (всего 3) с интервалом 1 секунда
         FixedBackOff backOff = new FixedBackOff(1000L, 2);
 
         return new DefaultErrorHandler(recoverer, backOff);
+    }
+
+    private String extractLogin(ConsumerRecord<?, ?> record) {
+        if (record.value() instanceof NotificationEvent event
+                && event.login() != null
+                && !event.login().isBlank()) {
+            return event.login();
+        }
+        return "unknown";
     }
 }

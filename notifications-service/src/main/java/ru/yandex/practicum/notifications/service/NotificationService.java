@@ -20,7 +20,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
 
     /**
-     * Создает сервис уведомлений.
+     * Создаёт сервис уведомлений.
      *
      * @param notificationRepository репозиторий уведомлений
      */
@@ -30,7 +30,7 @@ public class NotificationService {
 
     /**
      * Идемпотентно сохраняет уведомление по {@code eventId}.
-     * Повторная доставка события с тем же {@code eventId} игнорируется.
+     * Повторная вставка события с тем же {@code eventId} игнорируется.
      *
      * @param request запрос уведомления
      */
@@ -47,6 +47,8 @@ public class NotificationService {
             notification.setMessage(request.message());
             notification.setCreatedAt(LocalDateTime.now());
             notificationRepository.saveAndFlush(notification);
+            LOG.info("Уведомление сохранено: eventId={}, login={}, type={}",
+                    request.eventId(), request.login(), request.eventType());
         } catch (DataIntegrityViolationException ex) {
             if (request.eventId() != null && notificationRepository.existsByEventId(request.eventId())) {
                 LOG.info("Конкурентный дубликат события eventId={} пропущен", request.eventId());

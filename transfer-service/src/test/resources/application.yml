@@ -22,3 +22,9 @@ server:
 eureka:
   client:
     enabled: false
+
+management:
+  zipkin:
+    tracing:
+      export:
+        enabled: false

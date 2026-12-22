@@ -1,17 +1,19 @@
 package ru.yandex.practicum.mybankfront.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,19 +27,21 @@ import ru.yandex.practicum.mybankfront.controller.dto.TransferRequest;
 import ru.yandex.practicum.mybankfront.controller.dto.UpdateProfileRequest;
 
 /**
- * Контроллер главной страницы банка с вызовами сервисов через Gateway.
+ * Контроллер главной страницы банка и вспомогательных сервисов через Gateway.
  */
 @Controller
 public class MainController {
+
+    private static final Logger LOG = LoggerFactory.getLogger(MainController.class);
 
     private final WebClient gateway;
     private final OAuth2AuthorizedClientRepository authorizedClientRepository;
 
     /**
-     * Создает контроллер главной страницы.
+     * Создаёт контроллер главной страницы.
      *
-     * @param builder               builder WebClient
-     * @param gatewayUrl            базовый URL gateway
+     * @param builder                    builder WebClient
+     * @param gatewayUrl                 базовый URL gateway
      * @param authorizedClientRepository репозиторий авторизованных клиентов OAuth2
      */
     public MainController(WebClient.Builder builder,
@@ -61,7 +65,7 @@ public class MainController {
      * Отображает главную страницу банка с данными из accounts-service.
      * Если пользователь не авторизован, показывает пустую страницу с кнопкой "Войти".
      *
-     * @param model  модель представления
+     * @param model   модель представления
      * @param request HTTP-запрос (требуется для загрузки авторизованного клиента OAuth2)
      * @return имя шаблона
      */
@@ -86,6 +90,7 @@ public class MainController {
         String token = client.getAccessToken().getTokenValue();
         String username = client.getPrincipalName();
         try {
+            LOG.debug("Запрос данных аккаунта через Gateway: username={}", username);
             ProfileDto profile = gateway.get().uri("/api/accounts/me")
                     .header("Authorization", "Bearer " + token)
                     .retrieve()
@@ -99,9 +104,12 @@ public class MainController {
                     .block();
             fillModel(model, profile, others, null, null, username);
         } catch (WebClientResponseException ex) {
+            LOG.warn("Ошибка ответа Gateway при загрузке аккаунта: username={}, status={}",
+                    username, ex.getStatusCode());
             fillModel(model, null, null, List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
-            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null, username);
+            LOG.error("Ошибка при загрузке аккаунта через Gateway: username={}", username, ex);
+            fillModel(model, null, null, List.of("Сервис счётов временно недоступен"), null, username);
         }
         return "main";
     }
@@ -124,6 +132,7 @@ public class MainController {
         String token = client.getAccessToken().getTokenValue();
         String username = client.getPrincipalName();
         try {
+            LOG.debug("Запрос обновления профиля через Gateway: username={}", username);
             UpdateProfileRequest request = new UpdateProfileRequest(name, birthdate);
             ProfileDto profile = gateway.put().uri("/api/accounts/me")
                     .header("Authorization", "Bearer " + token)
@@ -132,11 +141,15 @@ public class MainController {
                     .bodyToMono(ProfileDto.class)
                     .block();
             List<AccountDto> others = loadOthers(token);
-            fillModel(model, profile, others, null, "Профиль обновлен", username);
+            LOG.info("Профиль обновлён через Gateway: username={}", username);
+            fillModel(model, profile, others, null, "Профиль обновлён", username);
         } catch (WebClientResponseException ex) {
+            LOG.warn("Ошибка ответа Gateway при обновлении профиля: username={}, status={}",
+                    username, ex.getStatusCode());
             fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
-            fillModel(model, null, null, List.of("Сервис счетов временно недоступен"), null, username);
+            LOG.error("Ошибка при обновлении профиля через Gateway: username={}", username, ex);
+            fillModel(model, null, null, List.of("Сервис счётов временно недоступен"), null, username);
         }
         return "main";
     }
@@ -159,16 +172,24 @@ public class MainController {
         String token = client.getAccessToken().getTokenValue();
         String username = client.getPrincipalName();
         try {
+            LOG.debug("Запрос операции с наличными через Gateway: username={}, action={}, amount={}",
+                    username, action, value);
             gateway.post().uri("/api/cash")
                     .header("Authorization", "Bearer " + token)
                     .bodyValue(new CashRequest(action.name(), value))
                     .retrieve()
                     .toBodilessEntity()
                     .block();
+            LOG.info("Операция с наличными выполнена через Gateway: username={}, action={}, amount={}",
+                    username, action, value);
             fillModel(model, loadProfile(token), loadOthers(token), null, "Операция выполнена", username);
         } catch (WebClientResponseException ex) {
+            LOG.warn("Ошибка ответа Gateway при операции с наличными: username={}, action={}, status={}",
+                    username, action, ex.getStatusCode());
             fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
+            LOG.error("Ошибка при операции с наличными через Gateway: username={}, action={}",
+                    username, action, ex);
             fillModel(model, loadProfile(token), loadOthers(token),
                     List.of("Сервис наличных операций временно недоступен"), null, username);
         }
@@ -193,16 +214,23 @@ public class MainController {
         String token = client.getAccessToken().getTokenValue();
         String username = client.getPrincipalName();
         try {
+            LOG.debug("Запрос перевода через Gateway: username={}, toLogin={}, amount={}",
+                    username, login, value);
             gateway.post().uri("/api/transfers")
                     .header("Authorization", "Bearer " + token)
                     .bodyValue(new TransferRequest(login, value))
                     .retrieve()
                     .toBodilessEntity()
                     .block();
+            LOG.info("Перевод выполнен через Gateway: username={}, toLogin={}, amount={}",
+                    username, login, value);
             fillModel(model, loadProfile(token), loadOthers(token), null, "Перевод выполнен", username);
         } catch (WebClientResponseException ex) {
+            LOG.warn("Ошибка ответа Gateway при переводе: username={}, toLogin={}, status={}",
+                    username, login, ex.getStatusCode());
             fillModel(model, loadProfile(token), loadOthers(token), List.of(extractMessage(ex)), null, username);
         } catch (Exception ex) {
+            LOG.error("Ошибка при переводе через Gateway: username={}, toLogin={}", username, login, ex);
             fillModel(model, loadProfile(token), loadOthers(token),
                     List.of("Сервис переводов временно недоступен"), null, username);
         }

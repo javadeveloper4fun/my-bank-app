@@ -1,6 +1,8 @@
 spring:
   application:
     name: cash-service
+  reactor:
+    context-propagation: auto
   config:
     import: optional:configserver:http://localhost:8888
   security:
@@ -28,3 +30,26 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     hostname: localhost
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  zipkin:
+    tracing:
+      endpoint: ${MANAGEMENT_ZIPKIN_TRACING_ENDPOINT:http://localhost:9411/api/v2/spans}
+  tracing:
+    propagation:
+      type: w3c
+    sampling:
+      probability: 1.0
+
+logstash:
+  host: ${LOGSTASH_HOST:localhost:5000}

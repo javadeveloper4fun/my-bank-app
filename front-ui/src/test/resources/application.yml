@@ -30,3 +30,9 @@ eureka:
 
 server:
   port: 8080
+
+management:
+  zipkin:
+    tracing:
+      export:
+        enabled: false

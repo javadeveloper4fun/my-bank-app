@@ -1,9 +1,6 @@
 spring:
   application:
     name: notifications-service
-  main:
-    web-application-type: none
-    keep-alive: true
   datasource:
     url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=notifications
     username: bank_user
@@ -34,11 +31,17 @@ spring:
         spring.json.trusted.packages: ru.yandex.practicum.notifications.kafka
     listener:
       ack-mode: manual_immediate
+      observation-enabled: true
+    template:
+      observation-enabled: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
         spring.json.add.type.headers: false
+
+server:
+  port: 8084
 
 eureka:
   client:
@@ -50,3 +53,26 @@ eureka:
 app:
   kafka:
     notifications-topic: bank.notifications
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  zipkin:
+    tracing:
+      endpoint: ${MANAGEMENT_ZIPKIN_TRACING_ENDPOINT:http://localhost:9411/api/v2/spans}
+  tracing:
+    propagation:
+      type: w3c
+    sampling:
+      probability: 1.0
+
+logstash:
+  host: ${LOGSTASH_HOST:localhost:5000}

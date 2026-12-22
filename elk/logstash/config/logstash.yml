@@ -1,0 +1,6 @@
+# API Logstash для healthcheck контейнера (healthcheck :9600)
+http.host: "0.0.0.0"
+# Legacy-мониторинг X-Pack не используется (метрики — в Prometheus)
+xpack.monitoring.enabled: false
+# Отключает вывод событий под ECS-соответствующим (как в примерах практики)
+pipeline.ecs_compatibility: disabled
