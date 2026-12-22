@@ -4,13 +4,16 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import ru.yandex.practicum.cash.client.AccountsClient;
 
@@ -21,19 +24,34 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Юнит-тесты сервиса кассовых операций.
+ * Тест сервиса кассовых операций.
  */
-@ExtendWith(MockitoExtension.class)
+@SpringBootTest(classes = CashServiceTest.TestConfig.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class CashServiceTest {
 
-    @Mock
+    @Configuration
+    @EnableAutoConfiguration
+    @Import(CashService.class)
+    static class TestConfig {
+        @Bean
+        MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+    }
+
+    @MockitoBean
     private AccountsClient accountsClient;
 
-    @Spy
-    private MeterRegistry meterRegistry = new SimpleMeterRegistry();
-
-    @InjectMocks
+    @Autowired
     private CashService cashService;
+
+    @Autowired
+    private MeterRegistry meterRegistry;
+
+    @BeforeEach
+    void setUp() {
+        meterRegistry.clear();
+    }
 
     /**
      * Проверяет успешное пополнение через accounts-service.
@@ -64,33 +82,32 @@ class CashServiceTest {
     }
 
     /**
-     * Проверяет инкремент метрики и проброс 4xx при отказе снятия.
+     * Проверяет, что при отказе accounts-service срабатывает CircuitBreaker fallback и метрика увеличивается один раз.
      */
     @Test
     void withdrawFailureIncrementsFailedMetric() {
-        WebClientResponseException badRequest = WebClientResponseException.create(
-                400, "Bad Request", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        when(accountsClient.withdraw("ivan", BigDecimal.valueOf(500)))
+                .thenThrow(new RuntimeException("Connection refused"));
 
-        assertThrows(WebClientResponseException.class,
-                () -> cashService.fallbackWithdraw("ivan", BigDecimal.valueOf(500), badRequest));
+        assertThrows(IllegalStateException.class,
+                () -> cashService.withdraw("ivan", BigDecimal.valueOf(500)));
 
-        assertEquals(1.0, meterRegistry.counter("bank.cash.withdraw.failed", "login", "ivan").count());
+        assertEquals(1.0, meterRegistry.counter("bank.cash.withdraw.failed").count());
     }
 
     /**
-     * Проверяет инкремент метрики при технической ошибке снятия и fallback unknown.
+     * Проверяет, что бизнес-отказ 4xx при снятии тоже учитывается в метрике.
      */
     @Test
-    void fallbackWithdrawRecordsMetricOnServiceError() {
-        assertThrows(IllegalStateException.class,
-                () -> cashService.fallbackWithdraw("ivan", BigDecimal.valueOf(200),
-                        new RuntimeException("Connection refused")));
-        assertEquals(1.0, meterRegistry.counter("bank.cash.withdraw.failed", "login", "ivan").count());
+    void withdrawBusinessRejectionIncrementsFailedMetric() {
+        WebClientResponseException badRequest = WebClientResponseException.create(
+                400, "Bad Request", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        when(accountsClient.withdraw("ivan", BigDecimal.valueOf(500))).thenThrow(badRequest);
 
-        assertThrows(IllegalStateException.class,
-                () -> cashService.fallbackWithdraw(null, BigDecimal.valueOf(50),
-                        new RuntimeException("Timeout")));
-        assertEquals(1.0, meterRegistry.counter("bank.cash.withdraw.failed", "login", "unknown").count());
+        assertThrows(WebClientResponseException.class,
+                () -> cashService.withdraw("ivan", BigDecimal.valueOf(500)));
+
+        assertEquals(1.0, meterRegistry.counter("bank.cash.withdraw.failed").count());
     }
 
     /**
@@ -104,6 +121,6 @@ class CashServiceTest {
         BigDecimal result = cashService.deposit("ivan", BigDecimal.valueOf(100));
 
         assertEquals(BigDecimal.valueOf(1100), result);
-        assertEquals(0.0, meterRegistry.counter("bank.cash.withdraw.failed", "login", "ivan").count());
+        assertEquals(0.0, meterRegistry.counter("bank.cash.withdraw.failed").count());
     }
 }
