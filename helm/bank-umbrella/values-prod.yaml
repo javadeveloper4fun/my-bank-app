@@ -1,0 +1,11 @@
+# Локальное prod-окружение:
+# helm upgrade --install bank helm/bank-umbrella -n bank-prod --create-namespace -f helm/bank-umbrella/values-prod.yaml
+global:
+  externalHostIp: "192.168.65.254"
+# Переопределения вступят в силу после добавления сабчартов (Коммит 8a).
+accounts-service:
+  replicaCount: 2
+cash-service:
+  replicaCount: 2
+transfer-service:
+  replicaCount: 2

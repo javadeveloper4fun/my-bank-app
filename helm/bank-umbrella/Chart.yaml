@@ -1,0 +1,6 @@
+apiVersion: v2
+name: bank-umbrella
+description: Зонтичный Helm-чарт приложения «Банк» (Спринт 12) — PostgreSQL, 6 микросервисов и доступ к внешней инфраструктуре
+type: application
+version: 0.1.0
+appVersion: "0.0.1-SNAPSHOT"

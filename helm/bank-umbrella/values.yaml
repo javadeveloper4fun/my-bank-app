@@ -1,0 +1,10 @@
+# Значения зонтичного чарта bank-umbrella.
+# Переопределения сабчартов добавляются по мере их появления (Коммиты 7–9).
+
+global:
+  # IP хоста, на котором опубликованы порты Docker Compose
+  # (Kafka 9094, Keycloak 8180, Zipkin 9411, Logstash 5000, Prometheus 9090, Grafana 3000, ES 9200, Kibana 5601).
+  # Docker Desktop на WSL2: обычно 192.168.65.254 (host-gateway). Проверка — в README.md.
+  externalHostIp: "192.168.65.254"
+  # Образы собираются локально (docker build); Always сломает запуск без registry.
+  imagePullPolicy: IfNotPresent
