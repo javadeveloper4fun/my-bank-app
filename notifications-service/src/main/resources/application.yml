@@ -1,6 +1,8 @@
 spring:
   application:
     name: notifications-service
+  reactor:
+    context-propagation: auto
   datasource:
     url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=notifications
     username: bank_user
@@ -14,8 +16,6 @@ spring:
     show-sql: false
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
-  config:
-    import: optional:configserver:http://localhost:8888
   kafka:
     bootstrap-servers: localhost:9092
     consumer:

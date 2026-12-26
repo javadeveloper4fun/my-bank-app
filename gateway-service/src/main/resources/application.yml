@@ -3,8 +3,27 @@ spring:
     name: gateway-service
   reactor:
     context-propagation: auto
-  config:
-    import: optional:configserver:http://localhost:8888
+  cloud:
+    gateway:
+      routes:
+        - id: accounts-service
+          uri: http://accounts-service:8081
+          predicates:
+            - Path=/api/accounts/**
+          filters:
+            - JwtTokenRelay
+        - id: cash-service
+          uri: http://cash-service:8082
+          predicates:
+            - Path=/api/cash/**
+          filters:
+            - JwtTokenRelay
+        - id: transfer-service
+          uri: http://transfer-service:8083
+          predicates:
+            - Path=/api/transfers/**
+          filters:
+            - JwtTokenRelay
   security:
     oauth2:
       resourceserver:

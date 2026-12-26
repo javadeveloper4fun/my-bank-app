@@ -14,8 +14,6 @@ spring.security.oauth2.client.registration.keycloak:
   redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
   scope: openid, profile
 
-spring.config.import: optional:configserver:http://localhost:8888
-
 spring.security.oauth2.client.provider.keycloak:
   authorization-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/auth
   token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token

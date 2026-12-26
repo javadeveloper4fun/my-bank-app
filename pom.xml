@@ -20,7 +20,6 @@
     <description>Bank microservices application (Sprint 11 - Observability: Zipkin, Prometheus, Grafana &amp; ELK)</description>
 
     <modules>
-        <module>config-server</module>
         <module>gateway-service</module>
         <module>front-ui</module>
         <module>accounts-service</module>
