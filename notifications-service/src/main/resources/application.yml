@@ -4,9 +4,9 @@ spring:
   reactor:
     context-propagation: auto
   datasource:
-    url: jdbc:postgresql://localhost:5434/bank_db?currentSchema=notifications
-    username: bank_user
-    password: bank_password
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/bank_db?currentSchema=notifications}
+    username: ${SPRING_DATASOURCE_USERNAME:bank_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:bank_password}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -17,7 +17,7 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
       group-id: notifications-service
       auto-offset-reset: earliest
