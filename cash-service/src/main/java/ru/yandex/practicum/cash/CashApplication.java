@@ -2,13 +2,10 @@ package ru.yandex.practicum.cash;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-
 /**
  * Главный класс микросервиса операций с наличными.
  */
 @SpringBootApplication
-@EnableDiscoveryClient
 public class CashApplication {
 
     /**
