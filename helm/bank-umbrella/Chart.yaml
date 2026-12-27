@@ -8,3 +8,15 @@ dependencies:
   - name: postgresql
     version: "0.1.0"
     repository: "file://./charts/postgresql"
+  - name: accounts-service
+    version: "0.1.0"
+    repository: "file://./charts/accounts-service"
+  - name: cash-service
+    version: "0.1.0"
+    repository: "file://./charts/cash-service"
+  - name: transfer-service
+    version: "0.1.0"
+    repository: "file://./charts/transfer-service"
+  - name: notifications-service
+    version: "0.1.0"
+    repository: "file://./charts/notifications-service"
