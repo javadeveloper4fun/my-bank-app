@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ .Release.Name }}-test-all-services"
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  containers:
+    - name: wget
+      image: busybox:1.36
+      command: ['sh', '-c']
+      args:
+        - |
+          set -e
+          for s in accounts-service:8081 cash-service:8082 transfer-service:8083 notifications-service:8084 gateway-service:8090 front-ui:8080; do
+            echo "checking $s"
+            wget -T 5 -qO- "http://$s/actuator/health" | grep -q '"status":"UP"'
+          done
+          echo ALL-OK
