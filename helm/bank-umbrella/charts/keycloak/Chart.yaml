@@ -1,0 +1,5 @@
+apiVersion: v2
+name: keycloak
+description: Доступ к внешнему Keycloak (Docker Compose) изнутри кластера — Service + Endpoints
+type: application
+version: 0.1.0

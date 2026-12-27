@@ -1,0 +1,17 @@
+{{- $ip := ((.Values.global).externalHostIp | default .Values.externalHostIp) }}
+{{- range $name, $port := .Values.endpoints }}
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+subsets:
+  - addresses:
+      - ip: {{ $ip | quote }}
+    ports:
+      - name: tcp
+        port: {{ $port }}
+        protocol: TCP
+{{- end }}

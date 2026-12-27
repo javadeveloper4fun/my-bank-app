@@ -20,5 +20,23 @@ dependencies:
 - name: gateway-service
   repository: file://./charts/gateway-service
   version: 0.1.0
-digest: sha256:6bcd8c2f6eb4d37143ede9416d90e7f71cecd03f612b535e365c0bd12fffe4f4
-generated: "2026-12-27T21:18:07.3613888+03:00"
+- name: zipkin
+  repository: file://./charts/zipkin
+  version: 0.1.0
+- name: prometheus
+  repository: file://./charts/prometheus
+  version: 0.1.0
+- name: grafana
+  repository: file://./charts/grafana
+  version: 0.1.0
+- name: elk
+  repository: file://./charts/elk
+  version: 0.1.0
+- name: keycloak
+  repository: file://./charts/keycloak
+  version: 0.1.0
+- name: kafka
+  repository: file://./charts/kafka
+  version: 0.1.0
+digest: sha256:792a4aa2d646512ef884ea2e464f33d7473d1bcefdd3406c718dc9d03fab0f93
+generated: "2026-12-27T21:31:40.1081733+03:00"

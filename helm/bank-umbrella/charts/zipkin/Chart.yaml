@@ -1,0 +1,5 @@
+apiVersion: v2
+name: zipkin
+description: Доступ к внешнему Zipkin (Docker Compose) изнутри кластера — Service + Endpoints
+type: application
+version: 0.1.0

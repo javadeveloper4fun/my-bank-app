@@ -1,0 +1,5 @@
+apiVersion: v2
+name: prometheus
+description: Доступ к внешнему Prometheus (Docker Compose) изнутри кластера — Service + Endpoints
+type: application
+version: 0.1.0
