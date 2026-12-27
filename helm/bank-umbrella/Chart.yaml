@@ -4,3 +4,7 @@ description: Зонтичный Helm-чарт приложения «Банк» 
 type: application
 version: 0.1.0
 appVersion: "0.0.1-SNAPSHOT"
+dependencies:
+  - name: postgresql
+    version: "0.1.0"
+    repository: "file://./charts/postgresql"
