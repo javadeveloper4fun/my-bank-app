@@ -28,12 +28,12 @@ UI: http://localhost:9090 · Targets: http://localhost:9090/targets · Alerts: h
 | Job | Target |
 |-----|--------|
 | prometheus | localhost:9090 |
-| gateway-service | gateway-service:8090 |
-| front-ui | front-ui:8080 |
-| accounts-service | accounts-service:8081 |
-| cash-service | cash-service:8082 |
-| transfer-service | transfer-service:8083 |
-| notifications-service | notifications-service:8084 |
+| gateway-service | host.docker.internal:30090 |
+| front-ui | host.docker.internal:30080 |
+| accounts-service | host.docker.internal:30081 |
+| cash-service | host.docker.internal:30082 |
+| transfer-service | host.docker.internal:30083 |
+| notifications-service | host.docker.internal:30084 |
 
 Метка `application` приходит из самих сервисов (`management.metrics.tags.application`);
 статические labels в scrape-конфигурациях не задаются, чтобы избежать конфликта

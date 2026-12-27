@@ -51,6 +51,10 @@ management:
 - **ELK** — сбор и визуализация логов (подпроект `elk/`).
 - Все подпроекты объединяются в одной стандартной Docker-сети `default`.
 
+## Трейсы из Kubernetes
+
+Микросервисы разворачиваются в Kubernetes. Спаны отправляются на Zipkin через `http://zipkin:9411/api/v2/spans` — имя `zipkin` резолвится через Service + Endpoints на IP хоста (`host.docker.internal:9411`), настроенный в зонтичном чарте `bank-umbrella`.
+
 ## Источники
 
 - Официальный образ: `openzipkin/zipkin:3.5`
