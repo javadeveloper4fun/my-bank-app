@@ -14,5 +14,11 @@ dependencies:
 - name: notifications-service
   repository: file://./charts/notifications-service
   version: 0.1.0
-digest: sha256:4843788f43e3db28f0f132c71eff56ea126b8d5c649f50063226b18a5154ef0e
-generated: "2026-12-27T21:07:11.6302671+03:00"
+- name: front-ui
+  repository: file://./charts/front-ui
+  version: 0.1.0
+- name: gateway-service
+  repository: file://./charts/gateway-service
+  version: 0.1.0
+digest: sha256:6bcd8c2f6eb4d37143ede9416d90e7f71cecd03f612b535e365c0bd12fffe4f4
+generated: "2026-12-27T21:18:07.3613888+03:00"
