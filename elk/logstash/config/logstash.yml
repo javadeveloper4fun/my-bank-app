@@ -2,5 +2,5 @@
 http.host: "0.0.0.0"
 # Legacy-мониторинг X-Pack не используется (метрики — в Prometheus)
 xpack.monitoring.enabled: false
-# Отключает вывод событий под ECS-соответствующим (как в примерах практики)
+# Отключает преобразование событий в формат ECS (как в примерах практики)
 pipeline.ecs_compatibility: disabled
