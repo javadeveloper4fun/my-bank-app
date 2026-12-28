@@ -1,0 +1,4 @@
+# Окружение разработки:
+# helm upgrade --install bank helm/bank-umbrella -n bank-dev --create-namespace -f helm/bank-umbrella/values-dev.yaml
+global:
+  externalHostIp: "192.168.65.254"

@@ -14,9 +14,6 @@ spring:
     show-sql: false
   liquibase:
     enabled: false
-  cloud:
-    config:
-      enabled: false
   security:
     oauth2:
       resourceserver:
@@ -25,10 +22,6 @@ spring:
 
 server:
   port: 8081
-
-eureka:
-  client:
-    enabled: false
 
 app:
   outbox:

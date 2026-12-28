@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ .Values.fullnameOverride }}-test-connection"
+  labels:
+    app: {{ .Values.fullnameOverride }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  containers:
+    - name: wget
+      image: busybox:1.36
+      command: ['sh', '-c']
+      args:
+        - wget -T 5 -qO- http://{{ .Values.fullnameOverride }}:{{ .Values.service.port }}/actuator/health | grep -q '"status":"UP"'

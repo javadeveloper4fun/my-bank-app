@@ -1,7 +1,7 @@
 # Подпроект ELK — сбор, хранение и поиск логов
 
 Назначение: логи микросервисов и Front UI поступают в Logstash (TCP 5000, JSON),
-обрабатываются и индексируются в Elasticsearch, визуализируются в Kibana (Sprint 11).
+обрабатываются и индексируются в Elasticsearch, визуализируются в Kibana (Sprint 12).
 
 ## Состав
 
@@ -26,7 +26,9 @@
 Сервисы поднимаются корневым `docker-compose.yml` с монтированием
 `./elk/logstash/config/logstash.yml`, `./elk/logstash/pipeline/logstash.conf` и
 `./elk/kibana/config/kibana.yml` (read-only). Приложения отправляют логи через
-`LogstashTcpSocketAppender`, адрес задаётся `LOGSTASH_HOST` (в docker-сети — `logstash:5000`).
+`LogstashTcpSocketAppender`, адрес задаётся `LOGSTASH_HOST`.
+
+Микросервисы в Kubernetes отправляют логи на `logstash:5000` — имя резолвится через Service + Endpoints на IP хоста (`host.docker.internal:5000`), настроенный в зонтичном чарте `bank-umbrella`.
 
 ## Просмотр логов в Kibana
 

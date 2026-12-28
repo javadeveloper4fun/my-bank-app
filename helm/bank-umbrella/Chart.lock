@@ -1,0 +1,42 @@
+dependencies:
+- name: postgresql
+  repository: file://./charts/postgresql
+  version: 0.1.0
+- name: accounts-service
+  repository: file://./charts/accounts-service
+  version: 0.1.0
+- name: cash-service
+  repository: file://./charts/cash-service
+  version: 0.1.0
+- name: transfer-service
+  repository: file://./charts/transfer-service
+  version: 0.1.0
+- name: notifications-service
+  repository: file://./charts/notifications-service
+  version: 0.1.0
+- name: front-ui
+  repository: file://./charts/front-ui
+  version: 0.1.0
+- name: gateway-service
+  repository: file://./charts/gateway-service
+  version: 0.1.0
+- name: zipkin
+  repository: file://./charts/zipkin
+  version: 0.1.0
+- name: prometheus
+  repository: file://./charts/prometheus
+  version: 0.1.0
+- name: grafana
+  repository: file://./charts/grafana
+  version: 0.1.0
+- name: elk
+  repository: file://./charts/elk
+  version: 0.1.0
+- name: keycloak
+  repository: file://./charts/keycloak
+  version: 0.1.0
+- name: kafka
+  repository: file://./charts/kafka
+  version: 0.1.0
+digest: sha256:792a4aa2d646512ef884ea2e464f33d7473d1bcefdd3406c718dc9d03fab0f93
+generated: "2026-12-27T21:31:40.1081733+03:00"

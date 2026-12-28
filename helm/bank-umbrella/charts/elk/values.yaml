@@ -1,0 +1,5 @@
+externalHostIp: "192.168.65.254"
+endpoints:
+  logstash: 5000
+  elasticsearch: 9200
+  kibana: 5601

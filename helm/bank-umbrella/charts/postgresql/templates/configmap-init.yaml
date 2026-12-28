@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgresql-init
+  labels:
+    app: postgresql
+data:
+  init.sql: |
+    CREATE SCHEMA IF NOT EXISTS accounts;
+    CREATE SCHEMA IF NOT EXISTS notifications;

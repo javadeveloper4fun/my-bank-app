@@ -1,0 +1,27 @@
+fullnameOverride: front-ui
+replicaCount: 1
+image:
+  repository: bank/front-ui
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+service:
+  port: 8080
+  nodePort: 30080
+env:
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI: "http://localhost:8180/realms/bank-realm/protocol/openid-connect/auth"
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: "http://keycloak:8180/realms/bank-realm/protocol/openid-connect/token"
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI: "http://keycloak:8180/realms/bank-realm/protocol/openid-connect/certs"
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USER_INFO_URI: "http://keycloak:8180/realms/bank-realm/protocol/openid-connect/userinfo"
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_END_SESSION_URI: "http://localhost:8180/realms/bank-realm/protocol/openid-connect/logout"
+  GATEWAY_URL: "http://gateway-service:8090"
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: "http://zipkin:9411/api/v2/spans"
+  LOGSTASH_HOST: "logstash:5000"
+secretEnv:
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_SECRET: "front-ui-secret"
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 768Mi

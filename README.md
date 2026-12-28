@@ -1,8 +1,9 @@
-# My Bank App (Sprint 11)
+# My Bank App (Sprint 12) — развёртывание в Kubernetes через Helm
 
-Учебный многомодульный банковский проект на Spring Boot / Spring Cloud с интеграцией Apache Kafka и стеком наблюдаемости (Zipkin, Prometheus, Grafana, ELK: Elasticsearch + Logstash + Kibana).
+Учебный многомодульный банковский проект на Spring Boot с интеграцией Apache Kafka и стеком наблюдаемости (Zipkin, Prometheus, Grafana, ELK: Elasticsearch + Logstash + Kibana).
+В Спринте 12 приложение разворачивается в **Kubernetes через зонтичный Helm-чарт** `helm/bank-umbrella` с 13 сабчартами. Spring Cloud Eureka и Config Server удалены — вместо них используются штатные Service DNS и ConfigMap/Secret. Внешняя инфраструктура (Kafka, Keycloak, Zipkin, Prometheus, Grafana, ELK) остаётся в **Docker Compose** с доступом из подов K8s через мини-сабчарты `Service + Endpoints`.
 
-## Что реализовано
+## Архитектура
 
 Банковское микросервисное приложение «Банк» с веб-интерфейсом для работы:
 
@@ -10,8 +11,6 @@
 - Внесение и снятие виртуальных денег;
 - Перевод виртуальных денег на свой или другой аккаунт;
 - Отправка уведомлений через Apache Kafka вместо REST-вызовов.
-
-## Архитектура
 
 Приложение состоит из 5 частей: фронт (Front UI) и 4 микросервиса, доступ к которым идёт через Gateway API. Взаимодействие с сервисом Notifications происходит **через Kafka** (без REST).
 
@@ -21,49 +20,39 @@
 - **Transfer** - переводы между счетами через внутренний API Accounts (без событий в Kafka).
 - **Notifications** - чтение событий уведомлений из топика Kafka и идемпотентное сохранение в БД по eventId (at-least-once, подтверждение offset после сохранения, DLT для сбойных сообщений).
 
-Все сервисы регистрируются в Eureka (Service Discovery), получают конфигурацию из Config Server, проходят аутентификацию через Keycloak (OAuth 2.0). Фронт и микросервисы взаимодействуют через Spring Cloud Gateway с пробросом пользовательского JWT-токена (Token Relay).
+Все сервисы разворачиваются в **Kubernetes через Helm** с пробами `/actuator/health` (startup/liveness/readiness). Взаимодействие между сервисами — через внутренний DNS кластера (`<service>.<namespace>.svc.cluster.local`). Взаимодействие с внешней инфраструктурой (Kafka, Keycloak, Zipkin, Logstash) — через мини-сабчарты `Service + Endpoints` на `host.docker.internal`.
 
-## Взаимодействие через Kafka
+Внешняя инфраструктура запускается отдельно через `docker compose up -d` и не входит в Helm-чарт.
 
-Микросервисы публикуют события в общий топик `bank.notifications`, сервис Notifications читает их оттуда.
+## Состав сервисов и портов
 
-| Продюсер | Событие | Топик | Семантика |
-|----------|---------|-------|-----------|
-| Accounts | PROFILE_UPDATE / DEPOSIT / WITHDRAW / TRANSFER | `bank.notifications` | at-least-once |
+| Сервис | Порт в кластере | NodePort |
+|---|---|---|
+| front-ui | 8080 | **30080** (вход из браузера) |
+| accounts-service | 8081 | 30081 |
+| cash-service | 8082 | 30082 |
+| transfer-service | 8083 | 30083 |
+| notifications-service | 8084 | 30084 |
+| gateway-service | 8090 | 30090 |
+| postgresql | 5432 | — (headless Service) |
 
-События DEPOSIT, WITHDRAW и TRANSFER создаются в accounts-service по результату внутренних операций, инициированных cash-service и transfer-service.
+Внешние сервисы (Docker Compose, доступ из подов K8s через мини-сабчарты Helm):
 
-- Предсказуемо unordered delivery (порядок не гарантируется).
-- На стороне Notifications чтение с отключенным автокоммитом offset (enable-auto-commit=false, подтверждение только после сохранения в БД).
-- Повторная доставка события с тем же eventId не создаёт дубль уведомления (идемпотентное сохранение по уникальному event_id).
-- При остановке/перезапуске Kafka сообщения топиков не удаляются (volume `kafka_data`).
-
-## Сервисы и порты
-
-| Сервис | Порт | Назначение |
-|--------|------|------------|
-| discovery-server | 8761 | Eureka Service Discovery |
-| config-server | 8888 | Spring Cloud Config Server |
-| gateway-service | 8090 | API Gateway, авторизация, JWT Resource Server, Token Relay |
-| front-ui | 8080 | Веб-интерфейс, OAuth2 Authorization Code login |
-| accounts-service | 8081 | Профиль, счёт, операции, Transactional Outbox -> Kafka |
-| cash-service | 8082 | Пополнение/снятие через accounts-service |
-| transfer-service | 8083 | Переводы между счетами через accounts-service |
-| notifications-service | 8084 | Чтение событий, идемпотентное сохранение, DLT, сбор метрик /actuator/prometheus |
-| kafka | 9092 | Apache Kafka broker (KRaft), топик `bank.notifications` |
-| postgres | 5434 | PostgreSQL 16, схемы `accounts`, `notifications` |
-| keycloak | 8180 | Сервер авторизации OAuth 2.0, realm `bank-realm` |
-| zipkin | 9411 | Распределённый трейсинг (W3C traceparent, HTTP + DB + Kafka) |
-| prometheus | 9090 | Сбор метрик /actuator/prometheus и вычисление правил алертов (`prometheus/alerts.rules.yml`) |
-| grafana | 3000 | Преднастроенные дашборды HTTP/JVM и бизнес-метрик (`grafana/dashboards/`), вход `admin` / `admin` |
-| elasticsearch | 9200 | Хранение индексов логов `bank-logs-YYYY.MM.dd` |
-| logstash | 5000 | Приём JSON-логов по TCP (`logstash-logback-encoder`) и маскирование секретов/токенов |
-| kibana | 5601 | Просмотр и фильтрация логов по `traceId` |
+| Сервис | Порт в compose | Порт для K8s | Назначение |
+|---|---|---|---|
+| Kafka | 9092 | **9094** (K8S-listener) | Apache Kafka broker (KRaft), топики `bank.notifications`, `bank.notifications.DLT` |
+| Keycloak | 8180 | 8180 | Сервер авторизации OAuth 2.0, realm `bank-realm` |
+| Zipkin | 9411 | 9411 | Распределённый трейсинг (W3C traceparent) |
+| Prometheus | 9090 | 9090 | Сбор метрик `/actuator/prometheus` и правила алертов |
+| Grafana | 3000 | 3000 | Дашборды HTTP/JVM и бизнес-метрик |
+| Elasticsearch | 9200 | 9200 | Хранение индексов логов `bank-logs-*` |
+| Logstash | 5000 | 5000 | Приём JSON-логов по TCP и маскирование секретов |
+| Kibana | 5601 | 5601 | Просмотр и фильтрация логов по `traceId` |
 
 ## Топики Kafka
 
 | Топик | Назначение | Продюсер | Consumer |
-|-------|------------|-----------|----------|
+|---|------------|-----------|----------|
 | `bank.notifications` | События уведомлений (3 партиции) | accounts-service | notifications-service |
 | `bank.notifications.DLT` | Dead Letter Topic для сбойных сообщений (1 партиция) | notifications-service (DeadLetterPublishingRecoverer) | - (ручной разбор / мониторинг) |
 
@@ -73,6 +62,7 @@
 - `prometheus/` — конфигурация scrape (`prometheus/prometheus.yml`) и правила алертов (`prometheus/alerts.rules.yml`).
 - `grafana/` — provisioning datasource/дашбордов и JSON-дашборды (`grafana/dashboards/http-jvm-observability.json`, `grafana/dashboards/bank-business-metrics.json`).
 - `elk/` — конфигурация Elasticsearch/Logstash/Kibana (`elk/logstash/pipeline/logstash.conf` маскирует секреты/токены).
+
 Реализованные бизнес-метрики (Micrometer/Prometheus, без меток login для низкой кардинальности):
 - `bank_cash_withdraw_failed_total` - неуспешные снятия (cash-service).
 - `bank_transfer_failed_total` - неуспешные переводы (transfer-service).
@@ -87,17 +77,19 @@
 
 ## Архитектурные решения
 
-- Service Discovery (Eureka)
-- Externalized Configuration (Spring Cloud Config Server)
-- API Gateway + JWT Token Relay
-- OAuth2: Authorization Code (фронт) и Client Credentials (сервисное взаимодействие)
-- JWT Resource Server на всех микросервисах (кроме Notifications - взаимодействие только через Kafka)
-- Database per Service (схемы `accounts` и `notifications` в одной PostgreSQL)
-- Circuit Breaker (Resilience4j) для сервисных вызовов
-- Transactional Outbox (Accounts -> Kafka): события создаются в одной транзакции с изменением данных
-- Spring Kafka (продюсер, консьюмер, at-least-once, ручное подтверждение offset, идемпотентность по eventId, DLT)
-- Spring Cloud Contract (контрактные тесты)
-- Docker + Docker Compose (один сервис на контейнер, отдельный сервис Kafka и volume)
+- **Service Discovery**: штатные Kubernetes Service и DNS кластера (вместо Eureka).
+- **Externalized Config**: ConfigMap и Secret в каждом сабчарте (вместо Config Server).
+- **API Gateway**: `gateway-service` сохранён с прямыми `http://` маршрутами (Ingress не требуется по ТЗ).
+- **OAuth2**: Authorization Code (фронт) и Client Credentials (сервисное взаимодействие).
+- **JWT Resource Server** на всех микросервисах (кроме Notifications - взаимодействие только через Kafka).
+- **Database per Service** (схемы `accounts` и `notifications` в одном PostgreSQL StatefulSet).
+- **Circuit Breaker** (Resilience4j) для сервисных вызовов.
+- **Transactional Outbox** (Accounts -> Kafka): события создаются в одной транзакции с изменением данных.
+- **Spring Kafka** (продюсер, консьюмер, at-least-once, ручное подтверждение offset, идемпотентность по eventId, DLT).
+- **Spring Cloud Contract** (контрактные тесты).
+- **Liquibase** (миграции схем БД).
+- **Docker + Docker Compose** (внешняя инфраструктура: Kafka, Keycloak, Zipkin, Prometheus, Grafana, ELK).
+- **Kubernetes + Helm** (зонийчный чарт `bank-umbrella` с 13 сабчартами): 6 микросервисов, PostgreSQL StatefulSet, 6 мини-сабчартов доступа к внешней инфраструктуре.
 
 ## Тестовые пользователи
 
@@ -106,95 +98,72 @@
 
 Преднастроенные аккаунты и роли находятся в `keycloak/bank-realm.json`.
 
-## Как собрать и запустить
+## Быстрый старт: развёртывание в Kubernetes через Helm
 
-### Сборка (из корня проекта)
-
-```powershell
-.\mvnw.cmd package -DskipTests
-```
-
-### Запуск через Docker Compose
+### 1. Подготовка
 
 ```powershell
-docker compose up -d --build
+# Включить Kubernetes в Docker Desktop (Settings → Kubernetes → Enable Kubernetes → Apply & Restart)
+kubectl config use-context docker-desktop
+kubectl get nodes   # должен показать docker-desktop Ready
+
+# Запустить внешнюю инфраструктуру (Kafka, Keycloak, Zipkin, Prometheus, Grafana, ELK)
+docker compose up -d
+docker compose ps   # все 8 сервисы healthy
+
+# Убедиться, что хост.Docker內部 доступен из подов (IP хоста)
+docker run --rm --network my-bank-app-sprint-12_default alpine:3.20 getent hosts host.docker.internal
+# Ожидается: 192.168.65.254 host.docker.internal
 ```
 
-После запуска все сервисы доступны по адресам:
-
-- Front UI: http://localhost:8080
-- Eureka: http://localhost:8761
-- Gateway: http://localhost:8090
-- Keycloak: http://localhost:8180
-- Kafka: localhost:9092
-- Zipkin: http://localhost:9411
-- Prometheus: http://localhost:9090
-- Grafana: http://localhost:3000 (admin / admin)
-- Kibana: http://localhost:5601
-
-### Проверка статуса сервисов
+### 2. Сборка образов
 
 ```powershell
-docker compose ps
+.\mvnw.cmd -DskipTests package
+
+foreach ($m in "accounts-service","cash-service","transfer-service","notifications-service","front-ui","gateway-service") {
+    docker build -t "bank/${m}:1.0" ".\$m"
+}
+docker images | findstr /R /C:"^bank/"
 ```
 
-### Проверка топиков Kafka
+### 3. Установка через Helm
 
 ```powershell
-# Список топиков
-docker exec -it bank-kafka /opt/kafka/bin/kafka-topics.sh --list --bootstrap-server localhost:9092
-
-# Потребление сообщений из топика bank.notifications
-docker exec -it bank-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic bank.notifications --from-beginning --timeout-ms 10000
+helm dependency update helm/bank-umbrella
+helm lint helm/bank-umbrella
+helm install bank helm/bank-umbrella -n bank-dev --create-namespace -f helm/bank-umbrella/values-dev.yaml
+kubectl -n bank-dev get pods -w   # дождаться 7/7 Ready
 ```
 
-### Остановка
+### 4. Проверка
 
 ```powershell
-docker compose stop
+helm test bank -n bank-dev   # все 7 тестовых подов Succeeded
+kubectl -n bank-dev get svc   # front-ui NodePort 30080 и т.д.
 ```
 
-Полная очистка (удаление контейнеров и томов):
+### 5. Доступ
 
-```powershell
-docker compose down -v
-```
+- **Front UI**: `http://localhost:30080` (войти как `ivan` / `password`)
+- **Zipkin**: `http://localhost:9411`
+- **Prometheus**: `http://localhost:9090` (targets → все 7 сервисов UP)
+- **Grafana**: `http://localhost:3000` (admin / admin)
+- **Kibana**: `http://localhost:5601`
+- **Keycloak**: `http://localhost:8180`
 
-## Проверка наблюдаемости после запуска `docker compose up -d --build`
+## Архитектурные решения (обоснования)
 
-### Zipkin (http://localhost:9411)
-1. Выполните операцию перевода/снятия в UI (http://localhost:8080).
-2. Нажмите **Run Query** в Zipkin, откройте трейс и проверьте цепочку спанов (`front-ui -> gateway-service -> transfer-service/cash-service -> accounts-service -> DB`, а также асинхронный трейс `accounts-service -> bank.notifications -> notifications-service -> DB`).
-3. Скопируйте `traceId` для проверки в Kibana.
-
-### Prometheus (http://localhost:9090)
-1. Открыть /targets и убедиться, что все 7 таргетов сервисов в статусе UP.
-2. Открыть /alerts и убедиться, что 5 правил загружены.
-3. Для проверки HighFailedWithdrawals:
-   - выполнить 1 неуспешное снятие (сумма больше баланса) и дождаться появления серии ank_cash_withdraw_failed_total на /actuator/prometheus cash-service и в Prometheus (после scrape);
-   - выполнить ещё 3 неуспешных снятия в пределах 5 минут;
-   - убедиться, что increase(bank_cash_withdraw_failed_total[5m]) >= 3 и правило HighFailedWithdrawals перешло в PENDING/FIRING.
-
-### Grafana (http://localhost:3000, admin / admin)
-1. Откройте **Dashboards -> My Bank App**.
-2. Проверьте дашборды **My Bank App — HTTP & JVM Metrics** и **My Bank App — Business Metrics**.
-
-### Kibana (http://localhost:5601)
-1. Откройте **Stack Management -> Data Views -> Create data view** (`Name: bank-logs`, `Index pattern: bank-logs-*`, `Timestamp field: @timestamp`).
-2. В **Discover** выполните поиск `traceId: "<скопированный traceId>"` и убедитесь, что отображаются логи всех задействованных сервисов.
-
-## Ручная проверка
-
-1. Открыть `http://localhost:8080`, войти как `ivan` / `password`.
-2. Отредактировать профиль (имя, дата рождения). Проверить ошибку при возрасте < 18 лет.
-3. Пополнить счёт, выполнить снятие, затем попытаться снять сумму больше баланса (ожидаемая ошибка «Недостаточно средств на счёте»).
-4. Выполнить перевод пользователю `petr`, войти как `petr` / `password` и проверить баланс.
-5. Проверить уведомления в БД:
-   ```powershell
-   docker exec -it bank-postgres psql -U bank_user -d bank_db -c "SELECT * FROM notifications.notification ORDER BY id DESC LIMIT 20;"
-   ```
-6. Проверить сообщения в топике Kafka (см. раздел «Проверка топиков Kafka»).
-7. Выйти из системы и проверить, что SSO-logout Keycloak срабатывает.
+| Решение | Обоснование |
+|---------|-------------|
+| **Один PostgreSQL StatefulSet** | Схема-на-сервис (`accounts`, `notifications`); таблицы создаёт Liquibase; `init.sql` монтируется из ConfigMap. |
+| **TCP-логи вместо Filebeat** | Filebeat в Docker Compose не видит логи подов K8s; logback пишет JSON через TCP-аппендер прямо в Logstash. |
+| **Алерты в Prometheus** | ТЗ требует алерты; реализация в Prometheus допустима. |
+| **gateway-service оставлен** | Ingress по ТЗ опционален; проще оставить Gateway с прямыми `http://` маршрутами. |
+| **Внешняя инфраструктура в Compose + сабчарты доступа** | Прямое требование ТЗ: Service без селектора + Endpoints на `externalHostIp`. |
+| **Kafka listener 9094** | Advertised `kafka:9094` для подов K8s; иначе поды получают `localhost:9092` в метаданных. |
+| **Keycloak split-horizon** | `issuer-uri=localhost:8180` (совпадение с `iss`), `jwk/token/user-info=keycloak:8180`. |
+| **Jenkinsfile не добавлен** | Финальная постановка и чек-лист ревьюера его не содержат. |
 
 ## Тесты
 
@@ -210,4 +179,25 @@ docker compose down -v
 
 ```powershell
 .\mvnw.cmd test
+```
+
+## Чек-лист приёмки (E2E)
+
+1. Открыть `http://localhost:30080`, войти как `ivan` / `password`.
+2. Выполнить пополнение счёта, снятие, перевод пользователю `petr`.
+3. Проверить уведомления в БД:
+   ```powershell
+   kubectl -n bank-dev exec postgresql-0 -- psql -U bank_user -d bank_db -c "SELECT * FROM notifications.notification ORDER BY id DESC LIMIT 20;"
+   ```
+4. Проверить трейсы в Zipkin: `http://localhost:9411` (сквозной трейс front-ui → gateway → accounts/transfer/cash → DB → notifications → DB).
+5. Проверить логи в Kibana: `http://localhost:5601` (Data View `bank-logs-*`, поиск по `traceId`).
+6. Проверить метрики в Prometheus: `http://localhost:9090/targets` (все 7 таргетов UP).
+7. Проверить дашборды в Grafana: `http://localhost:3000`.
+
+## Остановка и очистка
+
+```powershell
+helm uninstall bank -n bank-dev
+kubectl -n bank-dev delete pvc data-postgresql-0   # для полной очистки данных БД
+docker compose down   (без -v, чтобы сохранить kafka_data / es_data)
 ```

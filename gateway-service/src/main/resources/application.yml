@@ -5,26 +5,34 @@ spring:
     context-propagation: auto
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: false
-  config:
-    import: optional:configserver:http://localhost:8888
+      routes:
+        - id: accounts-service
+          uri: http://accounts-service:8081
+          predicates:
+            - Path=/api/accounts/**
+          filters:
+            - JwtTokenRelay
+        - id: cash-service
+          uri: http://cash-service:8082
+          predicates:
+            - Path=/api/cash/**
+          filters:
+            - JwtTokenRelay
+        - id: transfer-service
+          uri: http://transfer-service:8083
+          predicates:
+            - Path=/api/transfers/**
+          filters:
+            - JwtTokenRelay
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/bank-realm
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8180/realms/bank-realm}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:8180/realms/bank-realm/protocol/openid-connect/certs}
 
 server:
   port: 8090
-
-eureka:
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-  instance:
-    hostname: localhost
 
 management:
   endpoints:

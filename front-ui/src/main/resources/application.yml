@@ -14,15 +14,13 @@ spring.security.oauth2.client.registration.keycloak:
   redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
   scope: openid, profile
 
-spring.config.import: optional:configserver:http://localhost:8888
-
 spring.security.oauth2.client.provider.keycloak:
-  authorization-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/auth
-  token-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/token
-  jwk-set-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/certs
-  user-info-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/userinfo
+  authorization-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI:http://localhost:8180/realms/bank-realm/protocol/openid-connect/auth}
+  token-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/bank-realm/protocol/openid-connect/token}
+  jwk-set-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/bank-realm/protocol/openid-connect/certs}
+  user-info-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USER_INFO_URI:http://localhost:8180/realms/bank-realm/protocol/openid-connect/userinfo}
   user-name-attribute: preferred_username
-  end-session-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/logout
+  end-session-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_END_SESSION_URI:http://localhost:8180/realms/bank-realm/protocol/openid-connect/logout}
 
 management:
   endpoints:
@@ -47,9 +45,7 @@ management:
 logstash:
   host: ${LOGSTASH_HOST:localhost:5000}
 
-eureka:
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-  instance:
-    hostname: localhost
+gateway:
+  url: ${GATEWAY_URL:http://localhost:8090}
+
+

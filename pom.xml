@@ -17,11 +17,9 @@
     <packaging>pom</packaging>
 
     <name>my-bank-app</name>
-    <description>Bank microservices application (Sprint 11 - Observability: Zipkin, Prometheus, Grafana &amp; ELK)</description>
+    <description>Bank microservices application (Sprint 12 - Observability: Zipkin, Prometheus, Grafana &amp; ELK)</description>
 
     <modules>
-        <module>discovery-server</module>
-        <module>config-server</module>
         <module>gateway-service</module>
         <module>front-ui</module>
         <module>accounts-service</module>

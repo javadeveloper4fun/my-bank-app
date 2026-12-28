@@ -1,9 +1,6 @@
 spring:
   application:
     name: front-ui
-  cloud:
-    config:
-      enabled: false
   security:
     oauth2:
       client:
@@ -23,10 +20,6 @@ spring:
             user-info-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/userinfo
             user-name-attribute: preferred_username
             end-session-uri: http://localhost:8180/realms/bank-realm/protocol/openid-connect/logout
-
-eureka:
-  client:
-    enabled: false
 
 server:
   port: 8080

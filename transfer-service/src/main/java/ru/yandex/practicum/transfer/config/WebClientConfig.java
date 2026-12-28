@@ -1,6 +1,5 @@
 package ru.yandex.practicum.transfer.config;
 
-import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -48,7 +47,6 @@ public class WebClientConfig {
      * @return builder WebClient
      */
     @Bean
-    @LoadBalanced
     public WebClient.Builder webClientBuilder(
             OAuth2AuthorizedClientManager manager,
             ObjectProvider<WebClientCustomizer> customizers) {
